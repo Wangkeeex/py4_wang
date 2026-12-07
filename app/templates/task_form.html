@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "macros.html" import priority_icon %}
 
 {% block title %}{{ heading }}{% endblock %}
 
@@ -57,7 +58,7 @@
         {% for option in Priority %}
         <label class="segmented__option segmented__option--{{ option.value }}">
           <input type="radio" name="priority" value="{{ option.value }}"{% if values.priority == option.value %} checked{% endif %}>
-          <span>{{ option.label }}</span>
+          <span>{{ priority_icon(option) }}{{ option.label }}</span>
         </label>
         {% endfor %}
       </div>

@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "macros.html" import priority_badge, due_chip with context %}
+{% from "macros.html" import priority_label, status_icon, due_chip with context %}
 
 {% block title %}{{ task.title }}{% endblock %}
 
@@ -15,8 +15,8 @@
 <article class="panel task-view">
   <header>
     <div class="task-view__tags">
-      <span class="status-pill status-pill--{{ task.status.value }}">{{ task.status.label }}</span>
-      {{ priority_badge(task.priority) }}
+      <span class="status-pill status-pill--{{ task.status.value }}">{{ status_icon(task.status) }}{{ task.status.label }}</span>
+      <span class="tag">{{ priority_label(task.priority) }}</span>
       {{ due_chip(task) }}
     </div>
     <h1>{{ task.title }}</h1>

@@ -38,6 +38,32 @@ def count_by_status(db: Session) -> dict[Status, int]:
     return counts
 
 
+def board_stats(db: Session, today: date) -> dict[str, int]:
+    """Numbers for the summary above the board."""
+    counts = count_by_status(db)
+    total = sum(counts.values())
+    done = counts[Status.DONE]
+    not_done = Task.status != Status.DONE
+    overdue = db.scalar(
+        select(func.count())
+        .select_from(Task)
+        .where(not_done, Task.due_date < today)
+    )
+    due_today = db.scalar(
+        select(func.count())
+        .select_from(Task)
+        .where(not_done, Task.due_date == today)
+    )
+    return {
+        "total": total,
+        "done": done,
+        "open": total - done,
+        "overdue": overdue or 0,
+        "due_today": due_today or 0,
+        "percent": round(done * 100 / total) if total else 0,
+    }
+
+
 def get_task(db: Session, task_id: int) -> Task | None:
     return db.get(Task, task_id)
 

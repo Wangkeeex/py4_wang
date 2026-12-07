@@ -1,5 +1,6 @@
 """HTML pages of the board."""
 
+from datetime import date
 from typing import Annotated
 
 from fastapi import (
@@ -108,14 +109,14 @@ def board(request: Request, db: DbSession, q: str = "", priority: str = ""):
     text = q.strip()
     priority_filter = Priority(priority) if priority in Priority else None
     tasks = crud.list_tasks(db, text=text, priority=priority_filter)
-    counts = crud.count_by_status(db)
+    stats = crud.board_stats(db, date.today())
     return templates.TemplateResponse(
         request,
         "board.html",
         {
             "columns": crud.group_by_status(tasks),
-            "total": sum(counts.values()),
-            "done": counts[Status.DONE],
+            "stats": stats,
+            "total": stats["total"],
             "shown": len(tasks),
             "q": text,
             "priority": priority_filter,

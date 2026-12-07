@@ -1,48 +1,71 @@
 {% extends "base.html" %}
-{% from "macros.html" import task_card with context %}
+{% from "macros.html" import task_card, status_icon with context %}
 
 {% block title %}Board{% endblock %}
 
 {% block content %}
-<div class="page-head">
-  <div>
+<section class="hero">
+  <div class="hero__text">
+    <p class="eyebrow">Workspace</p>
     <h1>Board</h1>
-    <p>{{ total }} {{ "task" if total == 1 else "tasks" }} · {{ done }} done</p>
+    <p class="hero__lead">Plan the work and move each card as it progresses.</p>
   </div>
 
-  <form class="filters" method="get" action="{{ url('board') }}" role="search">
-    <div class="search">
-      <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="m10.5 10.5 3 3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
-      <label class="visually-hidden" for="q">Search tasks</label>
-      <input class="input" id="q" type="search" name="q" value="{{ q }}" placeholder="Search tasks" maxlength="100">
+  <dl class="summary" aria-label="Board summary">
+    <div class="summary__progress">
+      <dt>Progress</dt>
+      <dd>
+        <span class="summary__percent">{{ stats.percent }}%</span>
+        <span class="progress" role="progressbar" aria-valuenow="{{ stats.percent }}" aria-valuemin="0" aria-valuemax="100" aria-label="Tasks done">
+          <span style="width: {{ stats.percent }}%"></span>
+        </span>
+        <span class="summary__note">{{ stats.done }} of {{ stats.total }} {{ "task" if stats.total == 1 else "tasks" }} done</span>
+      </dd>
     </div>
-    <label class="visually-hidden" for="priority-filter">Priority</label>
-    <select class="input" id="priority-filter" name="priority" data-autosubmit>
-      <option value="">All priorities</option>
-      {% for option in Priority|reverse %}
-      <option value="{{ option.value }}"{% if priority == option %} selected{% endif %}>{{ option.label }} priority</option>
-      {% endfor %}
-    </select>
-    <button class="btn" type="submit">Apply</button>
-    {% if filtering %}
-    <a class="btn btn--ghost" href="{{ url('board') }}">Clear</a>
-    {% endif %}
-  </form>
-</div>
+    <div class="summary__stat">
+      <dt>Open</dt>
+      <dd>{{ stats.open }}</dd>
+    </div>
+    <div class="summary__stat{% if stats.due_today %} summary__stat--warning{% endif %}">
+      <dt>Due today</dt>
+      <dd>{{ stats.due_today }}</dd>
+    </div>
+    <div class="summary__stat{% if stats.overdue %} summary__stat--danger{% endif %}">
+      <dt>Overdue</dt>
+      <dd>{{ stats.overdue }}</dd>
+    </div>
+  </dl>
+</section>
 
-{% if filtering %}
-<p class="filter-note">
-  Showing <strong>{{ shown }}</strong> of {{ total }} {{ "task" if total == 1 else "tasks" }}
-  {%- if q %} matching “{{ q }}”{% endif %}
-  {%- if priority %} with {{ priority.label|lower }} priority{% endif %}.
-</p>
-{% endif %}
+<form class="toolbar" method="get" action="{{ url('board') }}" role="search">
+  <div class="search">
+    <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="m10.5 10.5 3 3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+    <label class="visually-hidden" for="q">Search tasks</label>
+    <input class="input" id="q" type="search" name="q" value="{{ q }}" placeholder="Search by title or description" maxlength="100">
+  </div>
+  <label class="visually-hidden" for="priority-filter">Priority</label>
+  <select class="input" id="priority-filter" name="priority" data-autosubmit>
+    <option value="">All priorities</option>
+    {% for option in Priority|reverse %}
+    <option value="{{ option.value }}"{% if priority == option %} selected{% endif %}>{{ option.label }} priority</option>
+    {% endfor %}
+  </select>
+  <button class="btn" type="submit">Apply</button>
+  {% if filtering %}
+  <a class="btn btn--ghost" href="{{ url('board') }}">Clear</a>
+  <p class="toolbar__note">
+    Showing <strong>{{ shown }}</strong> of {{ total }}
+    {%- if q %} matching “{{ q }}”{% endif %}
+    {%- if priority %} with {{ priority.label|lower }} priority{% endif %}
+  </p>
+  {% endif %}
+</form>
 
 <div class="board">
   {% for status, tasks in columns.items() %}
   <section class="column column--{{ status.value }}" aria-labelledby="column-{{ status.value }}">
     <header class="column__head">
-      <span class="column__dot" aria-hidden="true"></span>
+      {{ status_icon(status) }}
       <h2 id="column-{{ status.value }}">{{ status.label }}</h2>
       <span class="column__count">{{ tasks|length }}</span>
       <a class="icon-btn column__add" href="{{ url('new_task') }}?status={{ status.value }}"
@@ -54,7 +77,7 @@
       {% for task in tasks %}
         {{ task_card(task) }}
       {% else %}
-        <li class="column__empty">{{ "No matching tasks" if filtering else "No tasks" }}</li>
+        <li class="column__empty">{{ "No matching tasks" if filtering else "Nothing here yet" }}</li>
       {% endfor %}
     </ol>
   </section>
