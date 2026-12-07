@@ -76,7 +76,7 @@ py4_wang/
 │   ├── errors.py          error pages
 │   ├── routers/pages.py   HTML pages
 │   ├── templates/         Jinja2 templates
-│   └── static/            CSS, JavaScript, icon
+│   └── static/            CSS, JavaScript, icon, Inter font (OFL licence)
 ├── requirements.txt
 ├── requirements-dev.txt   ruff for the style check
 ├── ruff.toml

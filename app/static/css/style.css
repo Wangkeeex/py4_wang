@@ -1,3 +1,14 @@
+/* ---------- Font ---------- */
+
+/* Inter by Rasmus Andersson, SIL Open Font License (fonts/Inter-LICENSE.txt). */
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("../fonts/InterVariable.woff2") format("woff2");
+}
+
 /* ---------- Design tokens ---------- */
 
 :root {
@@ -31,8 +42,7 @@
   --shadow-lg: 0 16px 40px rgb(20 24 33 / 14%);
   --font: "Inter", "Segoe UI Variable Text", "Segoe UI", system-ui,
     -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
-  --font-display: "Inter Display", "Segoe UI Variable Display", "Segoe UI",
-    system-ui, -apple-system, Roboto, sans-serif;
+  --font-display: var(--font);
 }
 
 @media (prefers-color-scheme: dark) {
@@ -81,6 +91,7 @@ body {
   color: var(--text);
   font: 14.5px/1.5 var(--font);
   font-feature-settings: "cv11", "ss01";
+  font-optical-sizing: auto;
   -webkit-font-smoothing: antialiased;
 }
 
