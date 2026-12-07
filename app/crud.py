@@ -3,19 +3,41 @@
 from collections.abc import Iterable
 from datetime import date
 
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
-from app.models import Status, Task
+from app.models import Priority, Status, Task
 from app.schemas import TaskIn
 
 
-def list_tasks(db: Session) -> list[Task]:
-    return list(db.scalars(select(Task)))
+def list_tasks(
+    db: Session, text: str = "", priority: Priority | None = None
+) -> list[Task]:
+    """Tasks whose title or description contains `text`, any letter case."""
+    query = select(Task)
+    if text:
+        query = query.where(
+            or_(
+                Task.title.icontains(text, autoescape=True),
+                Task.description.icontains(text, autoescape=True),
+            )
+        )
+    if priority is not None:
+        query = query.where(Task.priority == priority)
+    return list(db.scalars(query))
 
 
 def count_tasks(db: Session) -> int:
     return db.scalar(select(func.count()).select_from(Task)) or 0
+
+
+def count_by_status(db: Session) -> dict[Status, int]:
+    counts = {status: 0 for status in Status}
+    rows = db.execute(
+        select(Task.status, func.count()).group_by(Task.status)
+    )
+    counts.update({status: number for status, number in rows})
+    return counts
 
 
 def get_task(db: Session, task_id: int) -> Task | None:

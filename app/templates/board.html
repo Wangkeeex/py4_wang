@@ -7,9 +7,36 @@
 <div class="page-head">
   <div>
     <h1>Board</h1>
-    <p>{{ total }} {{ "task" if total == 1 else "tasks" }} · {{ columns[Status.DONE]|length }} done</p>
+    <p>{{ total }} {{ "task" if total == 1 else "tasks" }} · {{ done }} done</p>
   </div>
+
+  <form class="filters" method="get" action="{{ url('board') }}" role="search">
+    <div class="search">
+      <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="m10.5 10.5 3 3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+      <label class="visually-hidden" for="q">Search tasks</label>
+      <input class="input" id="q" type="search" name="q" value="{{ q }}" placeholder="Search tasks" maxlength="100">
+    </div>
+    <label class="visually-hidden" for="priority-filter">Priority</label>
+    <select class="input" id="priority-filter" name="priority" data-autosubmit>
+      <option value="">All priorities</option>
+      {% for option in Priority|reverse %}
+      <option value="{{ option.value }}"{% if priority == option %} selected{% endif %}>{{ option.label }} priority</option>
+      {% endfor %}
+    </select>
+    <button class="btn" type="submit">Apply</button>
+    {% if filtering %}
+    <a class="btn btn--ghost" href="{{ url('board') }}">Clear</a>
+    {% endif %}
+  </form>
 </div>
+
+{% if filtering %}
+<p class="filter-note">
+  Showing <strong>{{ shown }}</strong> of {{ total }} {{ "task" if total == 1 else "tasks" }}
+  {%- if q %} matching “{{ q }}”{% endif %}
+  {%- if priority %} with {{ priority.label|lower }} priority{% endif %}.
+</p>
+{% endif %}
 
 <div class="board">
   {% for status, tasks in columns.items() %}
@@ -27,7 +54,7 @@
       {% for task in tasks %}
         {{ task_card(task) }}
       {% else %}
-        <li class="column__empty">No tasks</li>
+        <li class="column__empty">{{ "No matching tasks" if filtering else "No tasks" }}</li>
       {% endfor %}
     </ol>
   </section>

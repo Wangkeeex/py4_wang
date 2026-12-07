@@ -99,12 +99,23 @@ def _render_form(
 
 
 @router.get("/", response_class=HTMLResponse, name="board")
-def board(request: Request, db: DbSession):
-    tasks = crud.list_tasks(db)
+def board(request: Request, db: DbSession, q: str = "", priority: str = ""):
+    text = q.strip()
+    priority_filter = Priority(priority) if priority in Priority else None
+    tasks = crud.list_tasks(db, text=text, priority=priority_filter)
+    counts = crud.count_by_status(db)
     return templates.TemplateResponse(
         request,
         "board.html",
-        {"columns": crud.group_by_status(tasks), "total": len(tasks)},
+        {
+            "columns": crud.group_by_status(tasks),
+            "total": sum(counts.values()),
+            "done": counts[Status.DONE],
+            "shown": len(tasks),
+            "q": text,
+            "priority": priority_filter,
+            "filtering": bool(text or priority_filter),
+        },
     )
 
 

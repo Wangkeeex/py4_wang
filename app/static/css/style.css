@@ -301,6 +301,53 @@ h3 {
   height: 16px;
 }
 
+/* ---------- Search and filter ---------- */
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.search {
+  position: relative;
+}
+
+.search svg {
+  position: absolute;
+  top: 50%;
+  left: 11px;
+  width: 16px;
+  height: 16px;
+  color: var(--text-faint);
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.filters .input {
+  height: 38px;
+}
+
+.search .input {
+  width: 240px;
+  padding-left: 34px;
+}
+
+.filters select.input {
+  width: auto;
+}
+
+.filter-note {
+  margin: -8px 0 18px;
+  color: var(--text-muted);
+  font-size: 14px;
+}
+
+.filter-note strong {
+  color: var(--text);
+}
+
 /* ---------- Board ---------- */
 
 .board {
@@ -960,5 +1007,17 @@ select.input {
 
   .field-row {
     grid-template-columns: 1fr;
+  }
+
+  .filters {
+    width: 100%;
+  }
+
+  .search {
+    flex: 1 1 100%;
+  }
+
+  .search .input {
+    width: 100%;
   }
 }
