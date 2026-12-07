@@ -8,6 +8,7 @@ from fastapi.staticfiles import StaticFiles
 
 from app.config import APP_DIR
 from app.db import engine
+from app.errors import register_error_handlers
 from app.models import create_tables
 from app.routers import pages
 
@@ -23,3 +24,4 @@ app.mount(
     "/static", StaticFiles(directory=APP_DIR / "static"), name="static"
 )
 app.include_router(pages.router)
+register_error_handlers(app)

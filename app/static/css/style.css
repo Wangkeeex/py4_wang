@@ -542,6 +542,31 @@ h3 {
   border-radius: inherit;
 }
 
+/* Buttons sit above the stretched title link. */
+.card__actions {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  gap: 2px;
+  margin-left: auto;
+}
+
+.card__actions form {
+  margin: 0;
+}
+
+@media (hover: hover) {
+  .card__actions {
+    opacity: 0;
+    transition: opacity 0.15s;
+  }
+
+  .card:hover .card__actions,
+  .card:focus-within .card__actions {
+    opacity: 1;
+  }
+}
+
 /* ---------- Forms ---------- */
 
 .crumbs {
@@ -771,6 +796,133 @@ select.input {
   margin: 2px 0 0;
   color: var(--text-muted);
   font-size: 14px;
+}
+
+/* ---------- Task page ---------- */
+
+.task-view {
+  max-width: 760px;
+}
+
+.task-view__tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.panel.task-view h1 {
+  margin: 0;
+  font-size: 24px;
+  overflow-wrap: anywhere;
+}
+
+.task-view__text {
+  margin: 16px 0 0;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.status-pill {
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  padding: 0 9px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.status-pill--todo {
+  background: var(--surface-sunken);
+  color: var(--text-muted);
+}
+
+.status-pill--done {
+  background: var(--success-soft);
+  color: var(--success);
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 14px 20px;
+  margin: 24px 0 0;
+  padding: 18px 0 0;
+  border-top: 1px solid var(--border);
+}
+
+.facts dt {
+  color: var(--text-faint);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.facts dd {
+  margin: 2px 0 0;
+  font-size: 14px;
+}
+
+.task-view__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 24px;
+  padding-top: 18px;
+  border-top: 1px solid var(--border);
+}
+
+.move-form,
+.task-view__buttons {
+  display: flex;
+  gap: 8px;
+  margin: 0;
+}
+
+.move-form .input {
+  width: auto;
+  min-width: 150px;
+  height: 38px;
+}
+
+.task-view__buttons form {
+  margin: 0;
+}
+
+/* ---------- Error page ---------- */
+
+.error-page {
+  max-width: 520px;
+  margin: 8vh auto 0;
+  text-align: center;
+}
+
+.error-page__code {
+  margin: 0;
+  background: linear-gradient(135deg, var(--accent), var(--prio-high));
+  background-clip: text;
+  color: transparent;
+  font-size: 72px;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  line-height: 1;
+}
+
+.error-page h1 {
+  margin-top: 14px;
+  font-size: 24px;
+}
+
+.error-page p {
+  margin: 8px 0 24px;
+  color: var(--text-muted);
 }
 
 /* ---------- Small screens ---------- */

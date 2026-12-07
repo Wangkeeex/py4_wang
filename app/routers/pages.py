@@ -65,6 +65,10 @@ def _board_path(request: Request, task_id: int | None = None) -> str:
     return f"{path}#task-{task_id}" if task_id else path
 
 
+def _task_path(request: Request, task: Task) -> str:
+    return request.app.url_path_for("task_detail", task_id=task.id)
+
+
 def _render_form(
     request: Request,
     values: dict[str, str],
@@ -77,6 +81,7 @@ def _render_form(
             "heading": "New task",
             "action": request.app.url_path_for("create_task"),
             "submit_label": "Create task",
+            "cancel_url": _board_path(request),
         }
     else:
         context = {
@@ -85,13 +90,9 @@ def _render_form(
                 "update_task", task_id=task.id
             ),
             "submit_label": "Save changes",
+            "cancel_url": _task_path(request, task),
         }
-    context.update(
-        task=task,
-        values=values,
-        errors=errors or {},
-        cancel_url=_board_path(request, task.id if task else None),
-    )
+    context.update(task=task, values=values, errors=errors or {})
     return templates.TemplateResponse(
         request, "task_form.html", context, status_code=status_code
     )
@@ -140,6 +141,16 @@ def create_task(request: Request, db: DbSession, values: TaskForm):
 
 
 @router.get(
+    "/tasks/{task_id}", response_class=HTMLResponse, name="task_detail"
+)
+def task_detail(request: Request, task_id: int, db: DbSession):
+    task = _get_task_or_404(db, task_id)
+    return templates.TemplateResponse(
+        request, "task_detail.html", {"task": task}
+    )
+
+
+@router.get(
     "/tasks/{task_id}/edit", response_class=HTMLResponse, name="edit_task"
 )
 def edit_task(request: Request, task_id: int, db: DbSession):
@@ -165,6 +176,26 @@ def update_task(
             status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
         )
     crud.update_task(db, task, data)
+    return _see_other(_task_path(request, task))
+
+
+@router.post("/tasks/{task_id}/move", name="move_task")
+def move_task(
+    request: Request,
+    task_id: int,
+    db: DbSession,
+    target: Annotated[str, Form(alias="status")] = "",
+    back: Annotated[str, Form()] = "board",
+):
+    """Move a task to another column; `back` says which page to return to."""
+    task = _get_task_or_404(db, task_id)
+    if target not in Status:
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT, "Unknown column"
+        )
+    crud.move_task(db, task, Status(target))
+    if back == "task":
+        return _see_other(_task_path(request, task))
     return _see_other(_board_path(request, task.id))
 
 

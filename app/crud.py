@@ -36,6 +36,12 @@ def update_task(db: Session, task: Task, data: TaskIn) -> Task:
     return task
 
 
+def move_task(db: Session, task: Task, status: Status) -> Task:
+    task.status = status
+    db.commit()
+    return task
+
+
 def delete_task(db: Session, task: Task) -> None:
     db.delete(task)
     db.commit()

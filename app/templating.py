@@ -1,6 +1,6 @@
 """Jinja2 templates shared by the page routes."""
 
-from datetime import date
+from datetime import date, datetime
 
 from fastapi import Request
 from fastapi.templating import Jinja2Templates
@@ -22,6 +22,11 @@ def format_day(value: date) -> str:
     if value.year == date.today().year:
         return f"{value.day} {value:%b}"
     return f"{value.day} {value:%b %Y}"
+
+
+def format_moment(value: datetime) -> str:
+    """Show a stored UTC time, e.g. "7 Dec 2026, 14:05 UTC"."""
+    return f"{value.day} {value:%b %Y, %H:%M} UTC"
 
 
 def due_badge(task: Task) -> dict[str, str] | None:
@@ -51,3 +56,4 @@ templates.env.globals.update(
     due_badge=due_badge,
 )
 templates.env.filters["day"] = format_day
+templates.env.filters["moment"] = format_moment

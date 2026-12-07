@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% from "macros.html" import priority_badge, due_chip with context %}
+
+{% block title %}{{ task.title }}{% endblock %}
+
+{% block content %}
+<nav class="crumbs" aria-label="Breadcrumb">
+  <a href="{{ url('board') }}">Board</a>
+  <span aria-hidden="true">/</span>
+  <a href="{{ url('board') }}#task-{{ task.id }}">{{ task.status.label }}</a>
+  <span aria-hidden="true">/</span>
+  <span>Task #{{ task.id }}</span>
+</nav>
+
+<article class="panel task-view">
+  <header>
+    <div class="task-view__tags">
+      <span class="status-pill status-pill--{{ task.status.value }}">{{ task.status.label }}</span>
+      {{ priority_badge(task.priority) }}
+      {{ due_chip(task) }}
+    </div>
+    <h1>{{ task.title }}</h1>
+  </header>
+
+  {% if task.description %}
+  <p class="task-view__text">{{ task.description }}</p>
+  {% else %}
+  <p class="task-view__text muted">No description.</p>
+  {% endif %}
+
+  <dl class="facts">
+    <div>
+      <dt>Column</dt>
+      <dd>{{ task.status.label }}</dd>
+    </div>
+    <div>
+      <dt>Priority</dt>
+      <dd>{{ task.priority.label }}</dd>
+    </div>
+    <div>
+      <dt>Due date</dt>
+      <dd>{{ task.due_date|day if task.due_date else "Not set" }}</dd>
+    </div>
+    <div>
+      <dt>Created</dt>
+      <dd>{{ task.created_at|moment }}</dd>
+    </div>
+    <div>
+      <dt>Updated</dt>
+      <dd>{{ task.updated_at|moment }}</dd>
+    </div>
+  </dl>
+
+  <footer class="task-view__actions">
+    <form class="move-form" method="post" action="{{ url('move_task', task_id=task.id) }}">
+      <input type="hidden" name="back" value="task">
+      <label class="visually-hidden" for="move-status">Move to column</label>
+      <select class="input" id="move-status" name="status">
+        {% for option in Status %}
+        <option value="{{ option.value }}"{% if task.status == option %} selected{% endif %}>{{ option.label }}</option>
+        {% endfor %}
+      </select>
+      <button class="btn" type="submit">Move</button>
+    </form>
+
+    <div class="task-view__buttons">
+      <form method="post" action="{{ url('delete_task', task_id=task.id) }}"
+            data-confirm="Delete “{{ task.title }}”? This cannot be undone.">
+        <button class="btn btn--danger" type="submit">Delete</button>
+      </form>
+      <a class="btn btn--primary" href="{{ url('edit_task', task_id=task.id) }}">Edit task</a>
+    </div>
+  </footer>
+</article>
+{% endblock %}

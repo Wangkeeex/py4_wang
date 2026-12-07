@@ -25,6 +25,18 @@ class Status(StrEnum):
     def label(self) -> str:
         return STATUS_LABELS[self]
 
+    @property
+    def previous(self) -> "Status | None":
+        columns = list(Status)
+        index = columns.index(self)
+        return columns[index - 1] if index > 0 else None
+
+    @property
+    def next(self) -> "Status | None":
+        columns = list(Status)
+        index = columns.index(self)
+        return columns[index + 1] if index + 1 < len(columns) else None
+
 
 STATUS_LABELS = {
     Status.TODO: "To do",
