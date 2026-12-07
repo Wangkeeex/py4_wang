@@ -21,7 +21,10 @@
         <span>Kanban</span>
       </a>
       <nav class="topbar__nav" aria-label="Main">
-        {% block nav %}{% endblock %}
+        <a class="btn btn--primary" href="{{ url('new_task') }}">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3 8h10" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+          New task
+        </a>
       </nav>
     </div>
   </header>

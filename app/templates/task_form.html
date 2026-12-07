@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+
+{% block title %}{{ heading }}{% endblock %}
+
+{% block content %}
+<nav class="crumbs" aria-label="Breadcrumb">
+  <a href="{{ url('board') }}">Board</a>
+  <span aria-hidden="true">/</span>
+  <span>{{ heading }}</span>
+</nav>
+
+<section class="panel">
+  <h1>{{ heading }}</h1>
+
+  {% if errors %}
+  <p class="alert alert--error" role="alert">Please correct the highlighted fields.</p>
+  {% endif %}
+
+  <form class="form" method="post" action="{{ action }}" novalidate>
+    <div class="field{% if errors.title %} field--error{% endif %}">
+      <label for="title">Title</label>
+      <input class="input" id="title" name="title" type="text" value="{{ values.title }}"
+             maxlength="120" autocomplete="off" autofocus
+             {% if errors.title %}aria-invalid="true" aria-describedby="title-error"{% endif %}>
+      {% if errors.title %}<p class="field__error" id="title-error">{{ errors.title }}</p>{% endif %}
+    </div>
+
+    <div class="field{% if errors.description %} field--error{% endif %}">
+      <label for="description">Description <span class="optional">optional</span></label>
+      <textarea class="input" id="description" name="description" rows="5" maxlength="2000"
+                {% if errors.description %}aria-invalid="true" aria-describedby="description-error"{% endif %}>{{ values.description }}</textarea>
+      {% if errors.description %}<p class="field__error" id="description-error">{{ errors.description }}</p>{% endif %}
+    </div>
+
+    <div class="field-row">
+      <div class="field{% if errors.status %} field--error{% endif %}">
+        <label for="status">Column</label>
+        <select class="input" id="status" name="status">
+          {% for option in Status %}
+          <option value="{{ option.value }}"{% if values.status == option.value %} selected{% endif %}>{{ option.label }}</option>
+          {% endfor %}
+        </select>
+        {% if errors.status %}<p class="field__error">{{ errors.status }}</p>{% endif %}
+      </div>
+
+      <div class="field{% if errors.due_date %} field--error{% endif %}">
+        <label for="due_date">Due date <span class="optional">optional</span></label>
+        <input class="input" id="due_date" name="due_date" type="date" value="{{ values.due_date }}"
+               {% if errors.due_date %}aria-invalid="true" aria-describedby="due-error"{% endif %}>
+        {% if errors.due_date %}<p class="field__error" id="due-error">{{ errors.due_date }}</p>{% endif %}
+      </div>
+    </div>
+
+    <fieldset class="field{% if errors.priority %} field--error{% endif %}">
+      <legend>Priority</legend>
+      <div class="segmented">
+        {% for option in Priority %}
+        <label class="segmented__option segmented__option--{{ option.value }}">
+          <input type="radio" name="priority" value="{{ option.value }}"{% if values.priority == option.value %} checked{% endif %}>
+          <span>{{ option.label }}</span>
+        </label>
+        {% endfor %}
+      </div>
+      {% if errors.priority %}<p class="field__error">{{ errors.priority }}</p>{% endif %}
+    </fieldset>
+
+    <div class="form__actions">
+      <a class="btn btn--ghost" href="{{ cancel_url }}">Cancel</a>
+      <button class="btn btn--primary" type="submit">{{ submit_label }}</button>
+    </div>
+  </form>
+</section>
+
+{% if task %}
+<section class="danger-zone">
+  <div>
+    <h2>Delete this task</h2>
+    <p>The task is removed from the board for good.</p>
+  </div>
+  <form method="post" action="{{ url('delete_task', task_id=task.id) }}"
+        data-confirm="Delete “{{ task.title }}”? This cannot be undone.">
+    <button class="btn btn--danger" type="submit">Delete task</button>
+  </form>
+</section>
+{% endif %}
+{% endblock %}

@@ -18,6 +18,10 @@
       <span class="column__dot" aria-hidden="true"></span>
       <h2 id="column-{{ status.value }}">{{ status.label }}</h2>
       <span class="column__count">{{ tasks|length }}</span>
+      <a class="icon-btn column__add" href="{{ url('new_task') }}?status={{ status.value }}"
+         title="Add a task to {{ status.label }}" aria-label="Add a task to {{ status.label }}">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3 8h10" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+      </a>
     </header>
     <ol class="column__list">
       {% for task in tasks %}

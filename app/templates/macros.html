@@ -9,7 +9,7 @@
 {% macro task_card(task) %}
 {% set due = due_badge(task) %}
 <li class="card card--{{ task.priority.value }}{% if task.is_done %} card--done{% endif %}" id="task-{{ task.id }}">
-  <h3 class="card__title">{{ task.title }}</h3>
+  <h3 class="card__title"><a href="{{ url('edit_task', task_id=task.id) }}">{{ task.title }}</a></h3>
   {% if task.description %}
   <p class="card__text">{{ task.description }}</p>
   {% endif %}
