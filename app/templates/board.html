@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "macros.html" import task_card with context %}
 
 {% block title %}Board{% endblock %}
 
@@ -6,11 +7,26 @@
 <div class="page-head">
   <div>
     <h1>Board</h1>
-    <p>Tasks grouped by status.</p>
+    <p>{{ total }} {{ "task" if total == 1 else "tasks" }} · {{ columns[Status.DONE]|length }} done</p>
   </div>
 </div>
 
-<div class="empty-state">
-  <p>The board is empty.</p>
+<div class="board">
+  {% for status, tasks in columns.items() %}
+  <section class="column column--{{ status.value }}" aria-labelledby="column-{{ status.value }}">
+    <header class="column__head">
+      <span class="column__dot" aria-hidden="true"></span>
+      <h2 id="column-{{ status.value }}">{{ status.label }}</h2>
+      <span class="column__count">{{ tasks|length }}</span>
+    </header>
+    <ol class="column__list">
+      {% for task in tasks %}
+        {{ task_card(task) }}
+      {% else %}
+        <li class="column__empty">No tasks</li>
+      {% endfor %}
+    </ol>
+  </section>
+  {% endfor %}
 </div>
 {% endblock %}

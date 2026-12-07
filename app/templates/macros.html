@@ -1,0 +1,23 @@
+{% macro calendar_icon() %}
+<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 1.75v2.5M11 1.75v2.5M2.5 6.5h11M3.75 3h8.5c.69 0 1.25.56 1.25 1.25v8c0 .69-.56 1.25-1.25 1.25h-8.5c-.69 0-1.25-.56-1.25-1.25v-8C2.5 3.56 3.06 3 3.75 3Z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+{% endmacro %}
+
+{% macro priority_badge(priority) %}
+<span class="badge badge--{{ priority.value }}">{{ priority.label }}</span>
+{% endmacro %}
+
+{% macro task_card(task) %}
+{% set due = due_badge(task) %}
+<li class="card card--{{ task.priority.value }}{% if task.is_done %} card--done{% endif %}" id="task-{{ task.id }}">
+  <h3 class="card__title">{{ task.title }}</h3>
+  {% if task.description %}
+  <p class="card__text">{{ task.description }}</p>
+  {% endif %}
+  <div class="card__meta">
+    {{ priority_badge(task.priority) }}
+    {% if due %}
+    <span class="chip chip--{{ due.tone }}">{{ calendar_icon() }}{{ due.label }}</span>
+    {% endif %}
+  </div>
+</li>
+{% endmacro %}
