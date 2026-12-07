@@ -109,13 +109,15 @@ def board(request: Request, db: DbSession, q: str = "", priority: str = ""):
     text = q.strip()
     priority_filter = Priority(priority) if priority in Priority else None
     tasks = crud.list_tasks(db, text=text, priority=priority_filter)
-    stats = crud.board_stats(db, date.today())
+    today = date.today()
+    stats = crud.board_stats(db, today)
     return templates.TemplateResponse(
         request,
         "board.html",
         {
             "columns": crud.group_by_status(tasks),
             "stats": stats,
+            "today": today,
             "total": stats["total"],
             "shown": len(tasks),
             "q": text,

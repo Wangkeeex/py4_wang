@@ -80,6 +80,7 @@ py4_wang/
 ├── requirements.txt
 ├── requirements-dev.txt   ruff for the style check
 ├── ruff.toml
+├── DESIGN.md              visual design system ("Andon")
 └── README.md
 ```
 

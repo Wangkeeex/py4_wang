@@ -1,10 +1,11 @@
 {% extends "base.html" %}
+{% from "macros.html" import lamp %}
 
 {% block title %}{{ title }}{% endblock %}
 
 {% block content %}
 <section class="error-page">
-  <p class="error-page__code">{{ status_code }}</p>
+  <p class="error-page__code">{{ lamp("danger") }}{{ status_code }}</p>
   <h1>{{ title }}</h1>
   <p>{{ message }}</p>
   <a class="btn btn--primary" href="{{ url('board') }}">Back to the board</a>

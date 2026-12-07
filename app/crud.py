@@ -38,7 +38,7 @@ def count_by_status(db: Session) -> dict[Status, int]:
     return counts
 
 
-def board_stats(db: Session, today: date) -> dict[str, int]:
+def board_stats(db: Session, today: date) -> dict:
     """Numbers for the summary above the board."""
     counts = count_by_status(db)
     total = sum(counts.values())
@@ -55,6 +55,7 @@ def board_stats(db: Session, today: date) -> dict[str, int]:
         .where(not_done, Task.due_date == today)
     )
     return {
+        "by_status": counts,
         "total": total,
         "done": done,
         "open": total - done,

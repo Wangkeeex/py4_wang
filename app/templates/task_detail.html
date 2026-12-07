@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "macros.html" import priority_label, status_icon, due_chip with context %}
+{% from "macros.html" import priority_label, lamp, due_chip, card_number with context %}
 
 {% block title %}{{ task.title }}{% endblock %}
 
@@ -9,13 +9,14 @@
   <span aria-hidden="true">/</span>
   <a href="{{ url('board') }}#task-{{ task.id }}">{{ task.status.label }}</a>
   <span aria-hidden="true">/</span>
-  <span>Task #{{ task.id }}</span>
+  <span>No. {{ "%03d" % task.id }}</span>
 </nav>
 
 <article class="panel task-view">
   <header>
     <div class="task-view__tags">
-      <span class="status-pill status-pill--{{ task.status.value }}">{{ status_icon(task.status) }}{{ task.status.label }}</span>
+      {{ card_number(task) }}
+      <span class="tag">{{ lamp(task.status.value) }}{{ task.status.label }}</span>
       <span class="tag">{{ priority_label(task.priority) }}</span>
       {{ due_chip(task) }}
     </div>

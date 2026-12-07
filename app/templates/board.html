@@ -1,40 +1,33 @@
 {% extends "base.html" %}
-{% from "macros.html" import task_card, status_icon with context %}
+{% from "macros.html" import task_card, lamp with context %}
 
 {% block title %}Board{% endblock %}
 
 {% block content %}
-<section class="hero">
-  <div class="hero__text">
-    <p class="eyebrow">Workspace</p>
-    <h1>Board</h1>
-    <p class="hero__lead">Plan the work and move each card as it progresses.</p>
-  </div>
+<header class="board-head">
+  <h1>Board</h1>
+  <p class="board-head__date">{{ today.strftime("%A") }}, {{ today|day }} · {{ stats.done }} of {{ stats.total }} done</p>
+</header>
 
-  <dl class="summary" aria-label="Board summary">
-    <div class="summary__progress">
-      <dt>Progress</dt>
-      <dd>
-        <span class="summary__percent">{{ stats.percent }}%</span>
-        <span class="progress" role="progressbar" aria-valuenow="{{ stats.percent }}" aria-valuemin="0" aria-valuemax="100" aria-label="Tasks done">
-          <span style="width: {{ stats.percent }}%"></span>
-        </span>
-        <span class="summary__note">{{ stats.done }} of {{ stats.total }} {{ "task" if stats.total == 1 else "tasks" }} done</span>
-      </dd>
-    </div>
-    <div class="summary__stat">
-      <dt>Open</dt>
-      <dd>{{ stats.open }}</dd>
-    </div>
-    <div class="summary__stat{% if stats.due_today %} summary__stat--warning{% endif %}">
-      <dt>Due today</dt>
-      <dd>{{ stats.due_today }}</dd>
-    </div>
-    <div class="summary__stat{% if stats.overdue %} summary__stat--danger{% endif %}">
-      <dt>Overdue</dt>
-      <dd>{{ stats.overdue }}</dd>
-    </div>
-  </dl>
+<section class="andon" aria-label="Board status">
+  {% for status in Status %}
+  {% set count = stats.by_status[status] %}
+  <a class="andon__cell" href="#column-{{ status.value }}">
+    {{ lamp(status.value, count > 0) }}
+    <span class="andon__label">{{ status.label }}</span>
+    <span class="andon__count">{{ count }}</span>
+  </a>
+  {% endfor %}
+  <div class="andon__cell andon__cell--alert">
+    {{ lamp("warning", stats.due_today > 0) }}
+    <span class="andon__label">Due today</span>
+    <span class="andon__count">{{ stats.due_today }}</span>
+  </div>
+  <div class="andon__cell andon__cell--alert">
+    {{ lamp("danger", stats.overdue > 0) }}
+    <span class="andon__label">Overdue</span>
+    <span class="andon__count">{{ stats.overdue }}</span>
+  </div>
 </section>
 
 <form class="toolbar" method="get" action="{{ url('board') }}" role="search">
@@ -63,21 +56,27 @@
 
 <div class="board">
   {% for status, tasks in columns.items() %}
-  <section class="column column--{{ status.value }}" aria-labelledby="column-{{ status.value }}">
-    <header class="column__head">
-      {{ status_icon(status) }}
-      <h2 id="column-{{ status.value }}">{{ status.label }}</h2>
-      <span class="column__count">{{ tasks|length }}</span>
-      <a class="icon-btn column__add" href="{{ url('new_task') }}?status={{ status.value }}"
+  <section class="lane lane--{{ status.value }}" id="column-{{ status.value }}" aria-labelledby="lane-{{ status.value }}">
+    <header class="lane__plate">
+      {{ lamp(status.value, tasks|length > 0) }}
+      <h2 id="lane-{{ status.value }}">{{ status.label }}</h2>
+      <span class="lane__count">{{ tasks|length }}</span>
+      <a class="icon-btn lane__add" href="{{ url('new_task') }}?status={{ status.value }}"
          title="Add a task to {{ status.label }}" aria-label="Add a task to {{ status.label }}">
-        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3 8h10" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3 8h10" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
       </a>
     </header>
-    <ol class="column__list">
+    <ol class="lane__list">
       {% for task in tasks %}
         {{ task_card(task) }}
       {% else %}
-        <li class="column__empty">{{ "No matching tasks" if filtering else "Nothing here yet" }}</li>
+        <li class="lane__empty">
+          {% if filtering %}
+          No tasks here match the filter.
+          {% else %}
+          No tasks at this station. Add one with <strong>+</strong> or move a card here.
+          {% endif %}
+        </li>
       {% endfor %}
     </ol>
   </section>
