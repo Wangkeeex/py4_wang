@@ -1,6 +1,6 @@
 """Database tables."""
 
-from datetime import date, datetime, timezone
+from datetime import UTC, date, datetime
 from enum import StrEnum
 
 from sqlalchemy import Date, DateTime, Engine, Enum, String, Text
@@ -13,7 +13,7 @@ DESCRIPTION_MAX_LENGTH = 2000
 
 
 def utcnow() -> datetime:
-    return datetime.now(timezone.utc)
+    return datetime.now(UTC)
 
 
 class Status(StrEnum):

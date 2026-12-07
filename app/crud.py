@@ -33,9 +33,7 @@ def count_tasks(db: Session) -> int:
 
 def count_by_status(db: Session) -> dict[Status, int]:
     counts = {status: 0 for status in Status}
-    rows = db.execute(
-        select(Task.status, func.count()).group_by(Task.status)
-    )
+    rows = db.execute(select(Task.status, func.count()).group_by(Task.status))
     counts.update({status: number for status, number in rows})
     return counts
 

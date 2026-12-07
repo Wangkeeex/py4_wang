@@ -23,8 +23,6 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
 
 
 app = FastAPI(title="Kanban Board", lifespan=lifespan)
-app.mount(
-    "/static", StaticFiles(directory=APP_DIR / "static"), name="static"
-)
+app.mount("/static", StaticFiles(directory=APP_DIR / "static"), name="static")
 app.include_router(pages.router)
 register_error_handlers(app)

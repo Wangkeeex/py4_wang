@@ -2,8 +2,15 @@
 
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Form, HTTPException, Query, Request
-from fastapi import status
+from fastapi import (
+    APIRouter,
+    Depends,
+    Form,
+    HTTPException,
+    Query,
+    Request,
+    status,
+)
 from fastapi.responses import HTMLResponse, RedirectResponse
 from pydantic import ValidationError
 from sqlalchemy.orm import Session
@@ -86,9 +93,7 @@ def _render_form(
     else:
         context = {
             "heading": "Edit task",
-            "action": request.app.url_path_for(
-                "update_task", task_id=task.id
-            ),
+            "action": request.app.url_path_for("update_task", task_id=task.id),
             "submit_label": "Save changes",
             "cancel_url": _task_path(request, task),
         }
