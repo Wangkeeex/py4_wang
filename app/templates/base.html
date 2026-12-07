@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Board{% endblock %} · Kanban</title>
+  <link rel="icon" type="image/svg+xml" href="{{ url('static', path='/img/favicon.svg') }}">
+  <link rel="stylesheet" href="{{ url('static', path='/css/style.css') }}">
+  <script src="{{ url('static', path='/js/app.js') }}" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar__inner">
+      <a class="brand" href="{{ url('board') }}">
+        <svg class="brand__mark" viewBox="0 0 24 24" aria-hidden="true">
+          <rect x="1" y="1" width="22" height="22" rx="6" fill="currentColor"/>
+          <rect x="6" y="6" width="3" height="12" rx="1.5" fill="#fff"/>
+          <rect x="10.5" y="6" width="3" height="8" rx="1.5" fill="#fff"/>
+          <rect x="15" y="6" width="3" height="5" rx="1.5" fill="#fff"/>
+        </svg>
+        <span>Kanban</span>
+      </a>
+      <nav class="topbar__nav" aria-label="Main">
+        {% block nav %}{% endblock %}
+      </nav>
+    </div>
+  </header>
+
+  <main class="page">
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="footer">
+    <div class="footer__inner">
+      <span>Kanban Board</span>
+      <span>Lab 4 · Python in Industrial Environment</span>
+    </div>
+  </footer>
+</body>
+</html>
