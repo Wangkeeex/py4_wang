@@ -602,8 +602,15 @@ h3 {
   margin: 0;
 }
 
+/* With a mouse the buttons float over the card corner on hover; on touch
+   screens they stay in the meta row. */
 @media (hover: hover) {
   .card__actions {
+    position: absolute;
+    right: 8px;
+    bottom: 8px;
+    padding-left: 18px;
+    background: linear-gradient(to right, transparent, var(--surface) 16px);
     opacity: 0;
     transition: opacity 0.15s;
   }
@@ -954,6 +961,7 @@ select.input {
 .error-page__code {
   margin: 0;
   background: linear-gradient(135deg, var(--accent), var(--prio-high));
+  -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
   font-size: 72px;

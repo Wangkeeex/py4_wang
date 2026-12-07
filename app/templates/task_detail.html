@@ -30,14 +30,6 @@
 
   <dl class="facts">
     <div>
-      <dt>Column</dt>
-      <dd>{{ task.status.label }}</dd>
-    </div>
-    <div>
-      <dt>Priority</dt>
-      <dd>{{ task.priority.label }}</dd>
-    </div>
-    <div>
       <dt>Due date</dt>
       <dd>{{ task.due_date|day if task.due_date else "Not set" }}</dd>
     </div>

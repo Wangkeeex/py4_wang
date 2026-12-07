@@ -54,7 +54,7 @@ _DEMO_TASKS = [
     ),
     (
         "Set up the virtual environment",
-        "python -m venv .venv, then pip install -r requirements.txt.",
+        "Create .venv and install the packages from requirements.txt.",
         Status.DONE,
         Priority.LOW,
         -4,
