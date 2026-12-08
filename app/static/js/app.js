@@ -7,8 +7,17 @@ document.addEventListener("submit", (event) => {
   }
 });
 
-document.addEventListener("change", (event) => {
-  if (event.target.matches("[data-autosubmit]")) {
-    event.target.form.requestSubmit();
+document.addEventListener("keydown", (event) => {
+  if (event.key !== "/" || event.ctrlKey || event.metaKey || event.altKey) {
+    return;
+  }
+  if (event.target.closest("input, textarea, select, [contenteditable]")) {
+    return;
+  }
+  const search = document.getElementById("q");
+  if (search) {
+    event.preventDefault();
+    search.focus();
+    search.select();
   }
 });

@@ -1,69 +1,64 @@
+{% macro plus_icon() %}
+<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3.25v9.5M3.25 8h9.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+{% endmacro %}
+
 {% macro calendar_icon() %}
 <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 1.75v2.5M11 1.75v2.5M2.5 6.5h11M3.75 3h8.5c.69 0 1.25.56 1.25 1.25v8c0 .69-.56 1.25-1.25 1.25h-8.5c-.69 0-1.25-.56-1.25-1.25v-8C2.5 3.56 3.06 3 3.75 3Z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
 {% endmacro %}
 
-{% macro check_icon() %}
-<svg viewBox="0 0 16 16" aria-hidden="true"><path d="m3.5 8.5 3 3 6-7" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>
+{% macro chevron_icon() %}
+<svg viewBox="0 0 16 16" aria-hidden="true"><path d="m6 3.5 4.5 4.5L6 12.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
 {% endmacro %}
 
-{# An andon lamp: lit when its station needs attention or holds work. #}
-{% macro lamp(kind, lit=true) %}
-<span class="lamp lamp--{{ kind }}{% if lit %} is-lit{% endif %}" aria-hidden="true"></span>
+{# The green marker tick drawn on a finished note. #}
+{% macro tick_mark() %}
+<svg class="tick" viewBox="0 0 32 28" aria-hidden="true"><path d="M3 15c4 3 7 7 9 10 4-10 10-17 17-22" pathLength="1"/></svg>
 {% endmacro %}
 
-{% macro priority_icon(priority) %}
-<svg class="prio-icon" viewBox="0 0 16 16" aria-hidden="true">
-  {% for bar in range(3) %}
-  <rect x="{{ 2 + bar * 4.5 }}" y="{{ 10 - bar * 3 }}" width="3" height="{{ 4 + bar * 3 }}" rx="0.75" fill="currentColor"{% if bar > priority.rank %} opacity="0.2"{% endif %}/>
-  {% endfor %}
-</svg>
+{# The red marker ring drawn round an overdue date. #}
+{% macro ring_mark() %}
+<svg class="ring" viewBox="0 0 140 40" preserveAspectRatio="none" aria-hidden="true"><path d="M12 8C40 1 104 2 128 9c14 5 10 21-12 26-30 6-86 5-104-3C-2 26 2 13 22 7" pathLength="1"/></svg>
 {% endmacro %}
 
-{% macro priority_label(priority) %}
-<span class="prio prio--{{ priority.value }}" title="{{ priority.label }} priority">{{ priority_icon(priority) }}{{ priority.label }}</span>
-{% endmacro %}
+{% macro note_id(task) %}<span class="note-id">#{{ "%03d" % task.id }}</span>{% endmacro %}
 
-{% macro due_chip(task) %}
+{% macro due_label(task) %}
 {% set due = due_badge(task) %}
 {% if due %}
-<span class="chip chip--{{ due.tone }}">{{ calendar_icon() }}{{ due.label }}</span>
+<span class="due due--{{ due.tone }}">
+  {{ calendar_icon() }}{{ due.label }}
+  {% if due.tone == "danger" %}{{ ring_mark() }}{% endif %}
+</span>
 {% endif %}
 {% endmacro %}
-
-{% macro card_number(task) %}<span class="card-no">No.&nbsp;{{ "%03d" % task.id }}</span>{% endmacro %}
 
 {% macro move_button(task, target, path) %}
 <form method="post" action="{{ url('move_task', task_id=task.id) }}">
   <input type="hidden" name="status" value="{{ target.value }}">
-  <button class="icon-btn" type="submit" title="Move to {{ target.label }}" aria-label="Move to {{ target.label }}">
+  <button class="icon-btn" type="submit" title="Move to {{ target.label }}" aria-label="Move “{{ task.title }}” to {{ target.label }}">
     <svg viewBox="0 0 16 16" aria-hidden="true"><path d="{{ path }}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
   </button>
 </form>
 {% endmacro %}
 
-{% macro task_card(task) %}
-{% set due = due_badge(task) %}
-<li class="card{% if task.is_done %} card--done{% endif %}{% if due and due.tone == 'danger' %} card--overdue{% endif %}" id="task-{{ task.id }}">
-  <div class="card__top">
-    {{ card_number(task) }}
-    {% if task.is_done %}
-    <span class="card__stamp">{{ check_icon() }}Done</span>
-    {% else %}
-    {{ priority_label(task.priority) }}
-    {% endif %}
-  </div>
-  <h3 class="card__title"><a href="{{ url('task_detail', task_id=task.id) }}">{{ task.title }}</a></h3>
+{% macro task_note(task) %}
+<li class="note note--{{ task.priority.value }}{% if task.is_done %} is-done{% endif %}" id="task-{{ task.id }}">
+  {% if task.is_done %}{{ tick_mark() }}{% endif %}
+  <h3 class="note__title">
+    <a href="{{ url('task_detail', task_id=task.id) }}">{{ task.title }}</a>
+    {% if task.is_done %}<span class="visually-hidden">(done)</span>{% endif %}
+  </h3>
   {% if task.description %}
-  <p class="card__text">{{ task.description }}</p>
+  <p class="note__text">{{ task.description }}</p>
   {% endif %}
-  {% if due or task.status.previous or task.status.next %}
-  <div class="card__meta">
-    {{ due_chip(task) }}
-    <div class="card__actions">
+  <div class="note__meta">
+    {{ note_id(task) }}
+    <span class="note__prio">{{ task.priority.label }}</span>
+    {{ due_label(task) }}
+    <div class="note__actions">
       {% if task.status.previous %}{{ move_button(task, task.status.previous, "m10 3.5-4.5 4.5 4.5 4.5") }}{% endif %}
       {% if task.status.next %}{{ move_button(task, task.status.next, "m6 3.5 4.5 4.5L6 12.5") }}{% endif %}
     </div>
   </div>
-  {% endif %}
 </li>
 {% endmacro %}

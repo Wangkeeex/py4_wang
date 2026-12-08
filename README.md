@@ -76,11 +76,12 @@ py4_wang/
 │   ├── errors.py          error pages
 │   ├── routers/pages.py   HTML pages
 │   ├── templates/         Jinja2 templates
-│   └── static/            CSS, JavaScript, icon, Inter font (OFL licence)
+│   └── static/            CSS, JavaScript, icon, fonts (see fonts/README.md)
 ├── requirements.txt
 ├── requirements-dev.txt   ruff for the style check
 ├── ruff.toml
-├── DESIGN.md              visual design system ("Andon")
+├── PRODUCT.md             who the app is for and what it must do
+├── DESIGN.md              visual design system ("Sticky-note wall")
 └── README.md
 ```
 

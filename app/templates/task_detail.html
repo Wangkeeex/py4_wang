@@ -1,68 +1,86 @@
 {% extends "base.html" %}
-{% from "macros.html" import priority_label, lamp, due_chip, card_number with context %}
+{% from "macros.html" import tick_mark, note_id, due_label, chevron_icon with context %}
 
 {% block title %}{{ task.title }}{% endblock %}
 
 {% block content %}
-<nav class="crumbs" aria-label="Breadcrumb">
-  <a href="{{ url('board') }}">Board</a>
-  <span aria-hidden="true">/</span>
-  <a href="{{ url('board') }}#task-{{ task.id }}">{{ task.status.label }}</a>
-  <span aria-hidden="true">/</span>
-  <span>No. {{ "%03d" % task.id }}</span>
-</nav>
+<div class="detail-head">
+  <nav class="crumbs" aria-label="Breadcrumb">
+    <a href="{{ url('board') }}">Board</a>
+    {{ chevron_icon() }}
+    <a href="{{ url('board') }}#column-{{ task.status.value }}">{{ task.status.label }}</a>
+    {{ chevron_icon() }}
+    <span aria-current="page">#{{ "%03d" % task.id }}</span>
+  </nav>
+  <div class="detail-head__actions">
+    <form method="post" action="{{ url('delete_task', task_id=task.id) }}"
+          data-confirm="Delete “{{ task.title }}”? This cannot be undone.">
+      <button class="btn btn--danger" type="submit">Delete</button>
+    </form>
+    <a class="btn btn--primary" href="{{ url('edit_task', task_id=task.id) }}">
+      <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10.5 2.75 13.25 5.5 6 12.75l-3.25.5.5-3.25 7.25-7.25Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
+      Edit task
+    </a>
+  </div>
+</div>
 
-<article class="panel task-view">
-  <header>
-    <div class="task-view__tags">
-      {{ card_number(task) }}
-      <span class="tag">{{ lamp(task.status.value) }}{{ task.status.label }}</span>
-      <span class="tag">{{ priority_label(task.priority) }}</span>
-      {{ due_chip(task) }}
+<div class="detail">
+  <article class="note note--large note--{{ task.priority.value }}{% if task.is_done %} is-done{% endif %}">
+    {% if task.is_done %}{{ tick_mark() }}{% endif %}
+    <div class="note__meta note__meta--top">
+      {{ note_id(task) }}
+      <span class="note__prio">{{ task.priority.label }} priority</span>
     </div>
-    <h1>{{ task.title }}</h1>
-  </header>
+    <h1 class="note__title">{{ task.title }}</h1>
+    {% if task.description %}
+    <p class="note__text">{{ task.description }}</p>
+    {% else %}
+    <p class="note__text is-empty">No description yet. <a href="{{ url('edit_task', task_id=task.id) }}">Add one</a></p>
+    {% endif %}
+    {% if task.due_date %}
+    <div class="note__meta">{{ due_label(task) }}</div>
+    {% endif %}
+  </article>
 
-  {% if task.description %}
-  <p class="task-view__text">{{ task.description }}</p>
-  {% else %}
-  <p class="task-view__text muted">No description.</p>
-  {% endif %}
+  <aside class="panel detail__side" aria-labelledby="details-title">
+    <h2 id="details-title" class="panel__title">Details</h2>
+    <dl class="facts">
+      <div>
+        <dt>Column</dt>
+        <dd>{{ task.status.label }}</dd>
+      </div>
+      <div>
+        <dt>Priority</dt>
+        <dd><span class="swatch swatch--{{ task.priority.value }}" aria-hidden="true"></span>{{ task.priority.label }}</dd>
+      </div>
+      <div>
+        <dt>Due date</dt>
+        <dd>{{ task.due_date|day if task.due_date else "Not set" }}</dd>
+      </div>
+      <div>
+        <dt>Created</dt>
+        <dd>{{ task.created_at|moment }}</dd>
+      </div>
+      <div>
+        <dt>Updated</dt>
+        <dd>{{ task.updated_at|moment }}</dd>
+      </div>
+    </dl>
 
-  <dl class="facts">
-    <div>
-      <dt>Due date</dt>
-      <dd>{{ task.due_date|day if task.due_date else "Not set" }}</dd>
-    </div>
-    <div>
-      <dt>Created</dt>
-      <dd>{{ task.created_at|moment }}</dd>
-    </div>
-    <div>
-      <dt>Updated</dt>
-      <dd>{{ task.updated_at|moment }}</dd>
-    </div>
-  </dl>
-
-  <footer class="task-view__actions">
-    <form class="move-form" method="post" action="{{ url('move_task', task_id=task.id) }}">
+    <form class="move" method="post" action="{{ url('move_task', task_id=task.id) }}">
       <input type="hidden" name="back" value="task">
-      <label class="visually-hidden" for="move-status">Move to column</label>
-      <select class="input" id="move-status" name="status">
-        {% for option in Status %}
-        <option value="{{ option.value }}"{% if task.status == option %} selected{% endif %}>{{ option.label }}</option>
-        {% endfor %}
-      </select>
-      <button class="btn" type="submit">Move</button>
+      <label for="move-status">Move to column</label>
+      <div class="move__row">
+        <select class="input" id="move-status" name="status">
+          {% for option in Status %}
+          <option value="{{ option.value }}"{% if task.status == option %} selected{% endif %}>{{ option.label }}</option>
+          {% endfor %}
+        </select>
+        <button class="btn" type="submit">Move</button>
+      </div>
     </form>
 
-    <div class="task-view__buttons">
-      <form method="post" action="{{ url('delete_task', task_id=task.id) }}"
-            data-confirm="Delete “{{ task.title }}”? This cannot be undone.">
-        <button class="btn btn--danger" type="submit">Delete</button>
-      </form>
-      <a class="btn btn--primary" href="{{ url('edit_task', task_id=task.id) }}">Edit task</a>
-    </div>
-  </footer>
-</article>
+    <a class="panel__link" href="{{ url('board') }}#task-{{ task.id }}">Show on the board</a>
+  </aside>
+</div>
 {% endblock %}

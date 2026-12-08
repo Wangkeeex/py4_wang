@@ -1,80 +1,59 @@
 {% extends "base.html" %}
-{% from "macros.html" import task_card, lamp with context %}
+{% from "macros.html" import task_note, plus_icon with context %}
 
 {% block title %}Board{% endblock %}
 
 {% block content %}
 <header class="board-head">
-  <h1>Board</h1>
-  <p class="board-head__date">{{ today.strftime("%A") }}, {{ today|day }} · {{ stats.done }} of {{ stats.total }} done</p>
+  <div>
+    <h1>Board</h1>
+    <p class="board-head__meta">
+      {{ today.strftime("%A") }}, {{ today|day }}
+      · <strong>{{ stats.done }} of {{ stats.total }} done</strong>
+      {%- if stats.overdue %} · <span class="text-danger">{{ stats.overdue }} overdue</span>{% endif %}
+      {%- if stats.due_today %} · <span class="text-warning">{{ stats.due_today }} due today</span>{% endif %}
+    </p>
+  </div>
+
+  <nav class="legend" aria-label="Filter by priority">
+    {% set search = "&q=" ~ (q|urlencode) if q else "" %}
+    <a class="legend__item{% if not priority %} is-active{% endif %}" href="{{ url('board') }}{% if q %}?q={{ q|urlencode }}{% endif %}"{% if not priority %} aria-current="true"{% endif %}>All</a>
+    {% for option in Priority|reverse %}
+    <a class="legend__item{% if priority == option %} is-active{% endif %}" href="{{ url('board') }}?priority={{ option.value }}{{ search }}"{% if priority == option %} aria-current="true"{% endif %}>
+      <span class="swatch swatch--{{ option.value }}" aria-hidden="true"></span>{{ option.label }}
+    </a>
+    {% endfor %}
+  </nav>
 </header>
 
-<section class="andon" aria-label="Board status">
-  {% for status in Status %}
-  {% set count = stats.by_status[status] %}
-  <a class="andon__cell" href="#column-{{ status.value }}">
-    {{ lamp(status.value, count > 0) }}
-    <span class="andon__label">{{ status.label }}</span>
-    <span class="andon__count">{{ count }}</span>
-  </a>
-  {% endfor %}
-  <div class="andon__cell andon__cell--alert">
-    {{ lamp("warning", stats.due_today > 0) }}
-    <span class="andon__label">Due today</span>
-    <span class="andon__count">{{ stats.due_today }}</span>
-  </div>
-  <div class="andon__cell andon__cell--alert">
-    {{ lamp("danger", stats.overdue > 0) }}
-    <span class="andon__label">Overdue</span>
-    <span class="andon__count">{{ stats.overdue }}</span>
-  </div>
-</section>
+{% if filtering %}
+<p class="filter-note" role="status">
+  Showing <strong>{{ shown }}</strong> of {{ total }}
+  {%- if q %} matching “{{ q }}”{% endif %}
+  {%- if priority %} with {{ priority.label|lower }} priority{% endif %}
+  <a href="{{ url('board') }}">Clear filters</a>
+</p>
+{% endif %}
 
-<form class="toolbar" method="get" action="{{ url('board') }}" role="search">
-  <div class="search">
-    <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="m10.5 10.5 3 3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
-    <label class="visually-hidden" for="q">Search tasks</label>
-    <input class="input" id="q" type="search" name="q" value="{{ q }}" placeholder="Search by title or description" maxlength="100">
-  </div>
-  <label class="visually-hidden" for="priority-filter">Priority</label>
-  <select class="input" id="priority-filter" name="priority" data-autosubmit>
-    <option value="">All priorities</option>
-    {% for option in Priority|reverse %}
-    <option value="{{ option.value }}"{% if priority == option %} selected{% endif %}>{{ option.label }} priority</option>
-    {% endfor %}
-  </select>
-  <button class="btn" type="submit">Apply</button>
-  {% if filtering %}
-  <a class="btn btn--ghost" href="{{ url('board') }}">Clear</a>
-  <p class="toolbar__note">
-    Showing <strong>{{ shown }}</strong> of {{ total }}
-    {%- if q %} matching “{{ q }}”{% endif %}
-    {%- if priority %} with {{ priority.label|lower }} priority{% endif %}
-  </p>
-  {% endif %}
-</form>
-
-<div class="board">
+<div class="wall">
   {% for status, tasks in columns.items() %}
-  <section class="lane lane--{{ status.value }}" id="column-{{ status.value }}" aria-labelledby="lane-{{ status.value }}">
-    <header class="lane__plate">
-      {{ lamp(status.value, tasks|length > 0) }}
-      <h2 id="lane-{{ status.value }}">{{ status.label }}</h2>
-      <span class="lane__count">{{ tasks|length }}</span>
-      <a class="icon-btn lane__add" href="{{ url('new_task') }}?status={{ status.value }}"
-         title="Add a task to {{ status.label }}" aria-label="Add a task to {{ status.label }}">
-        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3 8h10" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
-      </a>
+  <section class="column" id="column-{{ status.value }}" aria-labelledby="column-title-{{ status.value }}">
+    <header class="tape">
+      <h2 id="column-title-{{ status.value }}">{{ status.label }}</h2>
+      <span class="tape__count">{{ tasks|length }}</span>
+      <a class="icon-btn tape__add" href="{{ url('new_task') }}?status={{ status.value }}"
+         title="Add a task to {{ status.label }}" aria-label="Add a task to {{ status.label }}">{{ plus_icon() }}</a>
     </header>
-    <ol class="lane__list">
+    <ol class="notes">
       {% for task in tasks %}
-        {{ task_card(task) }}
+        {{ task_note(task) }}
       {% else %}
-        <li class="lane__empty">
+        <li class="notes__empty">
           {% if filtering %}
-          No tasks here match the filter.
+          <p>No notes here match the filter.</p>
           {% else %}
-          No tasks at this station. Add one with <strong>+</strong> or move a card here.
+          <p>No notes in {{ status.label|lower }} yet.</p>
+          <a href="{{ url('new_task') }}?status={{ status.value }}">Add a task</a>
           {% endif %}
         </li>
       {% endfor %}
