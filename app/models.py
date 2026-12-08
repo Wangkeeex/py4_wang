@@ -1,48 +1,35 @@
-"""Database tables."""
+"""Database tables: a board has lanes, a lane has tasks."""
 
 from datetime import UTC, date, datetime
 from enum import StrEnum
 
-from sqlalchemy import Date, DateTime, Engine, Enum, String, Text
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy import (
+    Boolean,
+    Date,
+    DateTime,
+    Engine,
+    Enum,
+    ForeignKey,
+    Integer,
+    String,
+    Text,
+)
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db import Base
 
+BOARD_NAME_MAX_LENGTH = 80
+BOARD_DESCRIPTION_MAX_LENGTH = 500
+LANE_NAME_MAX_LENGTH = 40
 TITLE_MAX_LENGTH = 120
 DESCRIPTION_MAX_LENGTH = 2000
+
+# Lanes every new board starts with: name and whether tasks there are done.
+DEFAULT_LANES = [("To do", False), ("In progress", False), ("Done", True)]
 
 
 def utcnow() -> datetime:
     return datetime.now(UTC)
-
-
-class Status(StrEnum):
-    TODO = "todo"
-    IN_PROGRESS = "in_progress"
-    DONE = "done"
-
-    @property
-    def label(self) -> str:
-        return STATUS_LABELS[self]
-
-    @property
-    def previous(self) -> "Status | None":
-        columns = list(Status)
-        index = columns.index(self)
-        return columns[index - 1] if index > 0 else None
-
-    @property
-    def next(self) -> "Status | None":
-        columns = list(Status)
-        index = columns.index(self)
-        return columns[index + 1] if index + 1 < len(columns) else None
-
-
-STATUS_LABELS = {
-    Status.TODO: "To do",
-    Status.IN_PROGRESS: "In progress",
-    Status.DONE: "Done",
-}
 
 
 class Priority(StrEnum):
@@ -59,27 +46,73 @@ class Priority(StrEnum):
         return list(Priority).index(self)
 
 
-def _stored_as_value(enum_class: type[StrEnum]) -> Enum:
-    """Store the enum value ("in_progress"), not the member name."""
-    return Enum(
-        enum_class,
-        native_enum=False,
-        length=20,
-        values_callable=lambda members: [member.value for member in members],
+class Board(Base):
+    __tablename__ = "boards"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(BOARD_NAME_MAX_LENGTH))
+    description: Mapped[str] = mapped_column(Text, default="")
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utcnow
     )
+
+    lanes: Mapped[list["Lane"]] = relationship(
+        back_populates="board",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+        order_by="Lane.position, Lane.id",
+    )
+
+
+class Lane(Base):
+    __tablename__ = "lanes"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    board_id: Mapped[int] = mapped_column(
+        ForeignKey("boards.id", ondelete="CASCADE"), index=True
+    )
+    name: Mapped[str] = mapped_column(String(LANE_NAME_MAX_LENGTH))
+    position: Mapped[int] = mapped_column(Integer, default=0)
+    is_done: Mapped[bool] = mapped_column(Boolean, default=False)
+
+    board: Mapped[Board] = relationship(back_populates="lanes")
+    tasks: Mapped[list["Task"]] = relationship(
+        back_populates="lane",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+    )
+
+    def _neighbour(self, step: int) -> "Lane | None":
+        lanes = self.board.lanes
+        index = lanes.index(self) + step
+        return lanes[index] if 0 <= index < len(lanes) else None
+
+    @property
+    def previous(self) -> "Lane | None":
+        return self._neighbour(-1)
+
+    @property
+    def next(self) -> "Lane | None":
+        return self._neighbour(1)
 
 
 class Task(Base):
     __tablename__ = "tasks"
 
     id: Mapped[int] = mapped_column(primary_key=True)
+    lane_id: Mapped[int] = mapped_column(
+        ForeignKey("lanes.id", ondelete="CASCADE"), index=True
+    )
     title: Mapped[str] = mapped_column(String(TITLE_MAX_LENGTH))
     description: Mapped[str] = mapped_column(Text, default="")
-    status: Mapped[Status] = mapped_column(
-        _stored_as_value(Status), default=Status.TODO, index=True
-    )
     priority: Mapped[Priority] = mapped_column(
-        _stored_as_value(Priority), default=Priority.MEDIUM
+        Enum(
+            Priority,
+            native_enum=False,
+            length=20,
+            values_callable=lambda members: [m.value for m in members],
+        ),
+        default=Priority.MEDIUM,
     )
     due_date: Mapped[date | None] = mapped_column(Date, default=None)
     created_at: Mapped[datetime] = mapped_column(
@@ -89,9 +122,15 @@ class Task(Base):
         DateTime(timezone=True), default=utcnow, onupdate=utcnow
     )
 
+    lane: Mapped[Lane] = relationship(back_populates="tasks")
+
+    @property
+    def board_id(self) -> int:
+        return self.lane.board_id
+
     @property
     def is_done(self) -> bool:
-        return self.status == Status.DONE
+        return self.lane.is_done
 
     def is_overdue(self, today: date) -> bool:
         return (

@@ -2,6 +2,10 @@
 <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3.25v9.5M3.25 8h9.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
 {% endmacro %}
 
+{% macro pencil_icon() %}
+<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10.5 2.75 13.25 5.5 6 12.75l-3.25.5.5-3.25 7.25-7.25Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
+{% endmacro %}
+
 {% macro calendar_icon() %}
 <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 1.75v2.5M11 1.75v2.5M2.5 6.5h11M3.75 3h8.5c.69 0 1.25.56 1.25 1.25v8c0 .69-.56 1.25-1.25 1.25h-8.5c-.69 0-1.25-.56-1.25-1.25v-8C2.5 3.56 3.06 3 3.75 3Z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
 {% endmacro %}
@@ -34,8 +38,8 @@
 
 {% macro move_button(task, target, path) %}
 <form method="post" action="{{ url('move_task', task_id=task.id) }}">
-  <input type="hidden" name="status" value="{{ target.value }}">
-  <button class="icon-btn" type="submit" title="Move to {{ target.label }}" aria-label="Move “{{ task.title }}” to {{ target.label }}">
+  <input type="hidden" name="lane_id" value="{{ target.id }}">
+  <button class="icon-btn" type="submit" title="Move to {{ target.name }}" aria-label="Move “{{ task.title }}” to {{ target.name }}">
     <svg viewBox="0 0 16 16" aria-hidden="true"><path d="{{ path }}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
   </button>
 </form>
@@ -56,8 +60,8 @@
     <span class="note__prio">{{ task.priority.label }}</span>
     {{ due_label(task) }}
     <div class="note__actions">
-      {% if task.status.previous %}{{ move_button(task, task.status.previous, "m10 3.5-4.5 4.5 4.5 4.5") }}{% endif %}
-      {% if task.status.next %}{{ move_button(task, task.status.next, "m6 3.5 4.5 4.5L6 12.5") }}{% endif %}
+      {% if task.lane.previous %}{{ move_button(task, task.lane.previous, "m10 3.5-4.5 4.5 4.5 4.5") }}{% endif %}
+      {% if task.lane.next %}{{ move_button(task, task.lane.next, "m6 3.5 4.5 4.5L6 12.5") }}{% endif %}
     </div>
   </div>
 </li>

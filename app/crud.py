@@ -1,4 +1,4 @@
-"""Database operations for tasks."""
+"""Database operations for boards, lanes and tasks."""
 
 from collections.abc import Iterable
 from datetime import date
@@ -6,15 +6,105 @@ from datetime import date
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
-from app.models import Priority, Status, Task
-from app.schemas import TaskIn
+from app.models import DEFAULT_LANES, Board, Lane, Priority, Task
+from app.schemas import BoardIn, BoardUpdate, LaneIn, LaneUpdate, TaskIn
+
+# Boards
+
+
+def list_boards(db: Session) -> list[Board]:
+    return list(db.scalars(select(Board).order_by(Board.id)))
+
+
+def count_boards(db: Session) -> int:
+    return db.scalar(select(func.count()).select_from(Board)) or 0
+
+
+def get_board(db: Session, board_id: int) -> Board | None:
+    return db.get(Board, board_id)
+
+
+def create_board(db: Session, data: BoardIn, with_lanes: bool = True) -> Board:
+    """Create a board; by default it starts with To do, In progress, Done."""
+    board = Board(**data.model_dump())
+    if with_lanes:
+        board.lanes = [
+            Lane(name=name, position=index, is_done=is_done)
+            for index, (name, is_done) in enumerate(DEFAULT_LANES)
+        ]
+    db.add(board)
+    db.commit()
+    return board
+
+
+def update_board(db: Session, board: Board, data: BoardUpdate | BoardIn):
+    for field, value in data.model_dump(exclude_unset=True).items():
+        setattr(board, field, value)
+    db.commit()
+    return board
+
+
+def delete_board(db: Session, board: Board) -> None:
+    """Delete a board together with its lanes and their tasks."""
+    db.delete(board)
+    db.commit()
+
+
+# Lanes
+
+
+def get_lane(db: Session, lane_id: int) -> Lane | None:
+    return db.get(Lane, lane_id)
+
+
+def _renumber(lanes: list[Lane]) -> None:
+    for index, lane in enumerate(lanes):
+        lane.position = index
+
+
+def create_lane(db: Session, board: Board, data: LaneIn) -> Lane:
+    """Add a lane at the right end of the board."""
+    lane = Lane(**data.model_dump(), position=len(board.lanes))
+    board.lanes.append(lane)
+    db.commit()
+    return lane
+
+
+def update_lane(db: Session, lane: Lane, data: LaneUpdate | LaneIn) -> Lane:
+    values = data.model_dump(exclude_unset=True)
+    position = values.pop("position", None)
+    for field, value in values.items():
+        setattr(lane, field, value)
+    if position is not None:
+        lanes = [other for other in lane.board.lanes if other is not lane]
+        lanes.insert(min(position, len(lanes)), lane)
+        _renumber(lanes)
+    db.commit()
+    db.refresh(lane.board)
+    return lane
+
+
+def delete_lane(db: Session, lane: Lane) -> None:
+    """Delete a lane together with its tasks."""
+    board = lane.board
+    db.delete(lane)
+    db.flush()
+    db.refresh(board)
+    _renumber(board.lanes)
+    db.commit()
+
+
+# Tasks
 
 
 def list_tasks(
-    db: Session, text: str = "", priority: Priority | None = None
+    db: Session,
+    board: Board,
+    text: str = "",
+    priority: Priority | None = None,
 ) -> list[Task]:
-    """Tasks whose title or description contains `text`, any letter case."""
-    query = select(Task)
+    """Tasks of a board; `text` is looked for in titles and descriptions."""
+    query = select(Task).join(Lane).where(Lane.board_id == board.id)
     if text:
         query = query.where(
             or_(
@@ -27,41 +117,28 @@ def list_tasks(
     return list(db.scalars(query))
 
 
-def count_tasks(db: Session) -> int:
-    return db.scalar(select(func.count()).select_from(Task)) or 0
-
-
-def count_by_status(db: Session) -> dict[Status, int]:
-    counts = {status: 0 for status in Status}
-    rows = db.execute(select(Task.status, func.count()).group_by(Task.status))
-    counts.update({status: number for status, number in rows})
-    return counts
-
-
-def board_stats(db: Session, today: date) -> dict:
-    """Numbers for the summary above the board."""
-    counts = count_by_status(db)
-    total = sum(counts.values())
-    done = counts[Status.DONE]
-    not_done = Task.status != Status.DONE
-    overdue = db.scalar(
-        select(func.count())
-        .select_from(Task)
-        .where(not_done, Task.due_date < today)
+def count_tasks(db: Session, board: Board) -> int:
+    return (
+        db.scalar(
+            select(func.count())
+            .select_from(Task)
+            .join(Lane)
+            .where(Lane.board_id == board.id)
+        )
+        or 0
     )
-    due_today = db.scalar(
-        select(func.count())
-        .select_from(Task)
-        .where(not_done, Task.due_date == today)
-    )
+
+
+def board_stats(db: Session, board: Board, today: date) -> dict:
+    """Numbers for the summary of a board."""
+    tasks = list_tasks(db, board)
+    open_tasks = [task for task in tasks if not task.is_done]
     return {
-        "by_status": counts,
-        "total": total,
-        "done": done,
-        "open": total - done,
-        "overdue": overdue or 0,
-        "due_today": due_today or 0,
-        "percent": round(done * 100 / total) if total else 0,
+        "total": len(tasks),
+        "done": len(tasks) - len(open_tasks),
+        "overdue": sum(task.is_overdue(today) for task in open_tasks),
+        "due_today": sum(task.due_date == today for task in open_tasks),
+        "lanes": len(board.lanes),
     }
 
 
@@ -73,18 +150,20 @@ def create_task(db: Session, data: TaskIn) -> Task:
     task = Task(**data.model_dump())
     db.add(task)
     db.commit()
+    db.refresh(task)
     return task
 
 
 def update_task(db: Session, task: Task, data: TaskIn) -> Task:
-    for field, value in data.model_dump().items():
+    for field, value in data.model_dump(exclude_unset=True).items():
         setattr(task, field, value)
     db.commit()
+    db.refresh(task)
     return task
 
 
-def move_task(db: Session, task: Task, status: Status) -> Task:
-    task.status = status
+def move_task(db: Session, task: Task, lane: Lane) -> Task:
+    task.lane = lane
     db.commit()
     return task
 
@@ -99,8 +178,10 @@ def _board_order(task: Task) -> tuple:
     return (-task.priority.rank, task.due_date or date.max, task.id)
 
 
-def group_by_status(tasks: Iterable[Task]) -> dict[Status, list[Task]]:
-    columns: dict[Status, list[Task]] = {status: [] for status in Status}
+def group_by_lane(
+    board: Board, tasks: Iterable[Task]
+) -> list[tuple[Lane, list[Task]]]:
+    columns: dict[int, list[Task]] = {lane.id: [] for lane in board.lanes}
     for task in sorted(tasks, key=_board_order):
-        columns[task.status].append(task)
-    return columns
+        columns[task.lane_id].append(task)
+    return [(lane, columns[lane.id]) for lane in board.lanes]

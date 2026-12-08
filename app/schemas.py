@@ -1,6 +1,6 @@
-"""Validation of task data sent by forms."""
+"""Validation of the data sent by forms and by the JSON API."""
 
-from datetime import date
+from datetime import date, datetime
 
 from pydantic import (
     BaseModel,
@@ -11,34 +11,140 @@ from pydantic import (
 )
 
 from app.models import (
+    BOARD_DESCRIPTION_MAX_LENGTH,
+    BOARD_NAME_MAX_LENGTH,
     DESCRIPTION_MAX_LENGTH,
+    LANE_NAME_MAX_LENGTH,
     TITLE_MAX_LENGTH,
     Priority,
-    Status,
 )
+
+_STRIP = ConfigDict(str_strip_whitespace=True)
+
+
+def _blank_date_is_none(value: object) -> object:
+    return None if value == "" else value
+
+
+# Data a user sends. Fields left out of an update keep their old value;
+# an update cannot set a required field to null.
+
+
+class BoardIn(BaseModel):
+    model_config = _STRIP
+
+    name: str = Field(min_length=1, max_length=BOARD_NAME_MAX_LENGTH)
+    description: str = Field(
+        default="", max_length=BOARD_DESCRIPTION_MAX_LENGTH
+    )
+
+
+class BoardUpdate(BaseModel):
+    model_config = _STRIP
+
+    name: str = Field(
+        default=None, min_length=1, max_length=BOARD_NAME_MAX_LENGTH
+    )
+    description: str = Field(
+        default=None, max_length=BOARD_DESCRIPTION_MAX_LENGTH
+    )
+
+
+class LaneIn(BaseModel):
+    model_config = _STRIP
+
+    name: str = Field(min_length=1, max_length=LANE_NAME_MAX_LENGTH)
+    is_done: bool = Field(
+        default=False, description="Tasks in this lane count as finished."
+    )
+
+
+class LaneUpdate(BaseModel):
+    model_config = _STRIP
+
+    name: str = Field(
+        default=None, min_length=1, max_length=LANE_NAME_MAX_LENGTH
+    )
+    is_done: bool = Field(default=None)
+    position: int = Field(
+        default=None, ge=0, description="New place in the board, from 0."
+    )
 
 
 class TaskIn(BaseModel):
-    """Fields a user can set on a task."""
+    model_config = _STRIP
 
-    model_config = ConfigDict(str_strip_whitespace=True)
-
+    lane_id: int = Field(description="The lane the task is in.")
     title: str = Field(min_length=1, max_length=TITLE_MAX_LENGTH)
     description: str = Field(default="", max_length=DESCRIPTION_MAX_LENGTH)
-    status: Status = Status.TODO
     priority: Priority = Priority.MEDIUM
     due_date: date | None = None
 
-    @field_validator("due_date", mode="before")
-    @classmethod
-    def blank_date_means_none(cls, value: object) -> object:
-        return None if value == "" else value
+    _blank_date = field_validator("due_date", mode="before")(
+        _blank_date_is_none
+    )
 
+
+class TaskUpdate(BaseModel):
+    model_config = _STRIP
+
+    lane_id: int = Field(
+        default=None, description="Move the task to another lane."
+    )
+    title: str = Field(default=None, min_length=1, max_length=TITLE_MAX_LENGTH)
+    description: str = Field(default=None, max_length=DESCRIPTION_MAX_LENGTH)
+    priority: Priority = Field(default=None)
+    due_date: date | None = None
+
+
+# Data the API returns.
+
+
+class LaneOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    board_id: int
+    name: str
+    position: int
+    is_done: bool
+
+
+class BoardOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    name: str
+    description: str
+    created_at: datetime
+
+
+class BoardDetailOut(BoardOut):
+    lanes: list[LaneOut]
+
+
+class TaskOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    board_id: int
+    lane_id: int
+    title: str
+    description: str
+    priority: Priority
+    due_date: date | None
+    is_done: bool
+    created_at: datetime
+    updated_at: datetime
+
+
+# Messages for form fields.
 
 _MESSAGES = {
     "missing": "This field is required.",
     "string_too_short": "This field is required.",
     "enum": "Choose one of the listed options.",
+    "int_parsing": "Choose one of the listed options.",
     "date_from_datetime_parsing": "Enter a valid date.",
     "date_parsing": "Enter a valid date.",
     "date_type": "Enter a valid date.",

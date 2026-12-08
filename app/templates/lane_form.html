@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% from "macros.html" import chevron_icon with context %}
+
+{% block title %}Edit lane{% endblock %}
+
+{% block content %}
+<div class="narrow">
+  <nav class="crumbs" aria-label="Breadcrumb">
+    <a href="{{ url('boards') }}">All boards</a>
+    {{ chevron_icon() }}
+    <a href="{{ url('board', board_id=board.id) }}">{{ board.name }}</a>
+    {{ chevron_icon() }}
+    <span aria-current="page">Edit lane</span>
+  </nav>
+
+  <section class="panel">
+    <h1 class="panel__heading">Edit lane</h1>
+
+    {% if errors %}
+    <p class="alert" role="alert">Please correct the highlighted fields.</p>
+    {% endif %}
+
+    <form class="form" method="post" action="{{ url('update_lane', lane_id=lane.id) }}" novalidate>
+      <div class="field{% if errors.name %} field--error{% endif %}">
+        <label for="name">Name</label>
+        <input class="input" id="name" name="name" type="text" value="{{ values.name }}"
+               maxlength="40" autocomplete="off" autofocus
+               {% if errors.name %}aria-invalid="true" aria-describedby="name-error"{% endif %}>
+        {% if errors.name %}<p class="field__error" id="name-error">{{ errors.name }}</p>{% endif %}
+      </div>
+
+      <label class="check">
+        <input type="checkbox" name="is_done"{% if values.is_done %} checked{% endif %}>
+        Tasks in this lane count as done (they get a tick and are never overdue)
+      </label>
+
+      <div class="form__actions">
+        <button class="btn btn--danger form__delete" type="submit" form="delete-form">Delete lane</button>
+        <a class="btn" href="{{ url('board', board_id=board.id) }}#lane-{{ lane.id }}">Cancel</a>
+        <button class="btn btn--primary" type="submit">Save changes</button>
+      </div>
+    </form>
+
+    <form id="delete-form" method="post" action="{{ url('delete_lane', lane_id=lane.id) }}"
+          data-confirm="Delete the lane “{{ lane.name }}” with its {{ task_count }} tasks? This cannot be undone."></form>
+  </section>
+
+  <section class="panel lane-order" aria-labelledby="order-title">
+    <h2 id="order-title" class="panel__title">Place on the board</h2>
+    <p class="lane-order__text">Lane {{ board.lanes.index(lane) + 1 }} of {{ board.lanes|length }}</p>
+    <div class="lane-order__buttons">
+      <form method="post" action="{{ url('move_lane', lane_id=lane.id) }}">
+        <input type="hidden" name="direction" value="left">
+        <button class="btn" type="submit"{% if not lane.previous %} disabled{% endif %}>Move left</button>
+      </form>
+      <form method="post" action="{{ url('move_lane', lane_id=lane.id) }}">
+        <input type="hidden" name="direction" value="right">
+        <button class="btn" type="submit"{% if not lane.next %} disabled{% endif %}>Move right</button>
+      </form>
+    </div>
+  </section>
+</div>
+{% endblock %}

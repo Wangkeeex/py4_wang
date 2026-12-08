@@ -7,9 +7,11 @@
 <div class="detail-page">
 <div class="detail-head">
   <nav class="crumbs" aria-label="Breadcrumb">
-    <a href="{{ url('board') }}">Board</a>
+    <a href="{{ url('boards') }}">All boards</a>
     {{ chevron_icon() }}
-    <a href="{{ url('board') }}#column-{{ task.status.value }}">{{ task.status.label }}</a>
+    <a href="{{ url('board', board_id=board.id) }}">{{ board.name }}</a>
+    {{ chevron_icon() }}
+    <a href="{{ url('board', board_id=board.id) }}#lane-{{ task.lane_id }}">{{ task.lane.name }}</a>
     {{ chevron_icon() }}
     <span aria-current="page">#{{ "%03d" % task.id }}</span>
   </nav>
@@ -45,8 +47,8 @@
     <h2 id="details-title" class="panel__title">Details</h2>
     <dl class="facts">
       <div>
-        <dt>Column</dt>
-        <dd>{{ task.status.label }}</dd>
+        <dt>Lane</dt>
+        <dd>{{ task.lane.name }}</dd>
       </div>
       <div>
         <dt>Priority</dt>
@@ -68,18 +70,18 @@
 
     <form class="move" method="post" action="{{ url('move_task', task_id=task.id) }}">
       <input type="hidden" name="back" value="task">
-      <label for="move-status">Move to column</label>
+      <label for="move-lane">Move to lane</label>
       <div class="move__row">
-        <select class="input" id="move-status" name="status">
-          {% for option in Status %}
-          <option value="{{ option.value }}"{% if task.status == option %} selected{% endif %}>{{ option.label }}</option>
+        <select class="input" id="move-lane" name="lane_id">
+          {% for lane in board.lanes %}
+          <option value="{{ lane.id }}"{% if lane.id == task.lane_id %} selected{% endif %}>{{ lane.name }}</option>
           {% endfor %}
         </select>
         <button class="btn" type="submit">Move</button>
       </div>
     </form>
 
-    <a class="panel__link" href="{{ url('board') }}#task-{{ task.id }}">Show on the board</a>
+    <a class="panel__link" href="{{ url('board', board_id=board.id) }}#task-{{ task.id }}">Show on the board</a>
   </aside>
 </div>
 </div>

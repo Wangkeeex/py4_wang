@@ -1,6 +1,10 @@
-"""Error pages of the site."""
+"""Error responses: JSON under /api, pages everywhere else."""
 
 from fastapi import FastAPI, Request, status
+from fastapi.exception_handlers import (
+    http_exception_handler,
+    request_validation_exception_handler,
+)
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import HTMLResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
@@ -10,7 +14,7 @@ from app.templating import templates
 _PAGES = {
     status.HTTP_404_NOT_FOUND: (
         "Page not found",
-        "The page or task you are looking for does not exist. "
+        "The page, board or task you are looking for does not exist. "
         "It may have been deleted.",
     ),
     status.HTTP_405_METHOD_NOT_ALLOWED: (
@@ -23,6 +27,10 @@ _PAGES = {
     ),
 }
 _GENERIC_PAGE = ("Something went wrong", "The request could not be completed.")
+
+
+def _is_api(request: Request) -> bool:
+    return request.url.path.startswith("/api/")
 
 
 def error_page(request: Request, status_code: int) -> HTMLResponse:
@@ -38,9 +46,13 @@ def error_page(request: Request, status_code: int) -> HTMLResponse:
 def register_error_handlers(app: FastAPI) -> None:
     @app.exception_handler(StarletteHTTPException)
     async def http_error(request: Request, exc: StarletteHTTPException):
+        if _is_api(request):
+            return await http_exception_handler(request, exc)
         return error_page(request, exc.status_code)
 
     @app.exception_handler(RequestValidationError)
     async def validation_error(request: Request, exc: RequestValidationError):
+        if _is_api(request):
+            return await request_validation_exception_handler(request, exc)
         # Pages only validate ids in the path: a malformed id finds nothing.
         return error_page(request, status.HTTP_404_NOT_FOUND)

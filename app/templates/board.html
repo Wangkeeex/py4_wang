@@ -1,12 +1,19 @@
 {% extends "base.html" %}
-{% from "macros.html" import task_note, plus_icon with context %}
+{% from "macros.html" import task_note, plus_icon, pencil_icon, chevron_icon with context %}
 
-{% block title %}Board{% endblock %}
+{% block title %}{{ board.name }}{% endblock %}
 
 {% block content %}
+{% set board_url = url('board', board_id=board.id) %}
+<nav class="crumbs" aria-label="Breadcrumb">
+  <a href="{{ url('boards') }}">All boards</a>
+  {{ chevron_icon() }}
+  <span aria-current="page">{{ board.name }}</span>
+</nav>
+
 <header class="board-head">
   <div>
-    <h1>Board</h1>
+    <h1>{{ board.name }}</h1>
     <p class="board-head__meta">
       <span class="board-head__day">{{ today.strftime("%A") }},</span> {{ today|day }}
       · <strong>{{ stats.done }} of {{ stats.total }} done</strong>
@@ -15,15 +22,18 @@
     </p>
   </div>
 
-  <nav class="legend" aria-label="Filter by priority">
-    {% set search = "&q=" ~ (q|urlencode) if q else "" %}
-    <a class="legend__item{% if not priority %} is-active{% endif %}" href="{{ url('board') }}{% if q %}?q={{ q|urlencode }}{% endif %}"{% if not priority %} aria-current="true"{% endif %}>All</a>
-    {% for option in Priority|reverse %}
-    <a class="legend__item{% if priority == option %} is-active{% endif %}" href="{{ url('board') }}?priority={{ option.value }}{{ search }}"{% if priority == option %} aria-current="true"{% endif %}>
-      <span class="swatch swatch--{{ option.value }}" aria-hidden="true"></span>{{ option.label }}
-    </a>
-    {% endfor %}
-  </nav>
+  <div class="board-head__tools">
+    <nav class="legend" aria-label="Filter by priority">
+      {% set search = "&q=" ~ (q|urlencode) if q else "" %}
+      <a class="legend__item{% if not priority %} is-active{% endif %}" href="{{ board_url }}{% if q %}?q={{ q|urlencode }}{% endif %}"{% if not priority %} aria-current="true"{% endif %}>All</a>
+      {% for option in Priority|reverse %}
+      <a class="legend__item{% if priority == option %} is-active{% endif %}" href="{{ board_url }}?priority={{ option.value }}{{ search }}"{% if priority == option %} aria-current="true"{% endif %}>
+        <span class="swatch swatch--{{ option.value }}" aria-hidden="true"></span>{{ option.label }}
+      </a>
+      {% endfor %}
+    </nav>
+    <a class="btn" href="{{ url('edit_board', board_id=board.id) }}">{{ pencil_icon() }}Edit board</a>
+  </div>
 </header>
 
 {% if filtering %}
@@ -31,18 +41,20 @@
   Showing <strong>{{ shown }}</strong> of {{ total }}
   {%- if q %} matching “{{ q }}”{% endif %}
   {%- if priority %} with {{ priority.label|lower }} priority{% endif %}
-  {% if shown %}<a href="{{ url('board') }}">Clear filters</a>{% endif %}
+  {% if shown %}<a href="{{ board_url }}">Clear filters</a>{% endif %}
 </p>
 {% endif %}
 
-<div class="wall">
-  {% for status, tasks in columns.items() %}
-  <section class="column" id="column-{{ status.value }}" aria-labelledby="column-title-{{ status.value }}">
+<div class="wall" style="--lanes: {{ columns|length }}">
+  {% for lane, tasks in columns %}
+  <section class="column" id="lane-{{ lane.id }}" aria-labelledby="lane-title-{{ lane.id }}">
     <header class="tape">
-      <h2 id="column-title-{{ status.value }}">{{ status.label }}</h2>
+      <h2 id="lane-title-{{ lane.id }}">{{ lane.name }}</h2>
       <span class="tape__count">{{ tasks|length }}</span>
-      <a class="icon-btn tape__add" href="{{ url('new_task') }}?status={{ status.value }}"
-         title="Add a task to {{ status.label }}" aria-label="Add a task to {{ status.label }}">{{ plus_icon() }}</a>
+      <a class="icon-btn tape__tool" href="{{ url('new_task', board_id=board.id) }}?lane={{ lane.id }}"
+         title="Add a task to {{ lane.name }}" aria-label="Add a task to {{ lane.name }}">{{ plus_icon() }}</a>
+      <a class="icon-btn tape__tool" href="{{ url('edit_lane', lane_id=lane.id) }}"
+         title="Edit the {{ lane.name }} lane" aria-label="Edit the {{ lane.name }} lane">{{ pencil_icon() }}</a>
     </header>
     <ol class="notes">
       {% for task in tasks %}
@@ -53,8 +65,8 @@
           {% if filtering %}
           <p>No notes here match the filter.</p>
           {% else %}
-          <p>No notes in {{ status.label|lower }} yet.</p>
-          <a href="{{ url('new_task') }}?status={{ status.value }}">Add a task</a>
+          <p>No notes in {{ lane.name }} yet.</p>
+          <a href="{{ url('new_task', board_id=board.id) }}?lane={{ lane.id }}">Add a task</a>
           {% endif %}
         </li>
         {% endif %}
@@ -63,13 +75,29 @@
   </section>
   {% endfor %}
 
+  <section class="column column--add" id="add-lane" aria-labelledby="add-lane-title">
+    <form class="add-lane{% if lane_errors %} has-error{% endif %}" method="post" action="{{ url('create_lane', board_id=board.id) }}">
+      <h2 id="add-lane-title">Add a lane</h2>
+      <label class="visually-hidden" for="lane-name">Lane name</label>
+      <input class="input" id="lane-name" name="name" type="text" value="{{ lane_values.name }}" maxlength="40"
+             placeholder="e.g. Review" autocomplete="off"
+             {% if lane_errors %}aria-invalid="true" aria-describedby="lane-error"{% endif %}>
+      {% if lane_errors %}<p class="field__error" id="lane-error">{{ lane_errors.name or lane_errors.values()|first }}</p>{% endif %}
+      <label class="check">
+        <input type="checkbox" name="is_done"{% if lane_values.is_done == "on" %} checked{% endif %}>
+        Tasks here count as done
+      </label>
+      <button class="btn" type="submit">{{ plus_icon() }}Add lane</button>
+    </form>
+  </section>
+
   {% if filtering and shown == 0 %}
   <div class="note note--medium wall__nothing" role="status">
     <h2>
       {%- if q %}Nothing matches “{{ q }}”{% else %}No {{ priority.label|lower }} priority tasks{% endif -%}
     </h2>
     <p class="note__text">Try another word or priority, or clear the filters to see the whole board.</p>
-    <a class="btn" href="{{ url('board') }}">Clear filters</a>
+    <a class="btn" href="{{ board_url }}">Clear filters</a>
   </div>
   {% endif %}
 </div>

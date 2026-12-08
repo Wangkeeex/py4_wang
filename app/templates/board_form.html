@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% from "macros.html" import chevron_icon with context %}
+
+{% block title %}{{ heading }}{% endblock %}
+
+{% block content %}
+<div class="narrow">
+  <nav class="crumbs" aria-label="Breadcrumb">
+    <a href="{{ url('boards') }}">All boards</a>
+    {{ chevron_icon() }}
+    {% if board %}
+    <a href="{{ url('board', board_id=board.id) }}">{{ board.name }}</a>
+    {{ chevron_icon() }}
+    {% endif %}
+    <span aria-current="page">{{ heading }}</span>
+  </nav>
+
+  <section class="panel">
+    <h1 class="panel__heading">{{ heading }}</h1>
+
+    {% if errors %}
+    <p class="alert" role="alert">Please correct the highlighted fields.</p>
+    {% endif %}
+
+    <form class="form" method="post" action="{{ action }}" novalidate>
+      <div class="field{% if errors.name %} field--error{% endif %}">
+        <label for="name">Name</label>
+        <input class="input" id="name" name="name" type="text" value="{{ values.name }}"
+               maxlength="80" autocomplete="off" autofocus placeholder="e.g. Diploma project"
+               {% if errors.name %}aria-invalid="true" aria-describedby="name-error"{% endif %}>
+        {% if errors.name %}<p class="field__error" id="name-error">{{ errors.name }}</p>{% endif %}
+      </div>
+
+      <div class="field{% if errors.description %} field--error{% endif %}">
+        <label for="description">Description <span class="optional">optional</span></label>
+        <textarea class="input" id="description" name="description" rows="3" maxlength="500"
+                  placeholder="What this board is for"
+                  {% if errors.description %}aria-invalid="true" aria-describedby="description-error"{% endif %}>{{ values.description }}</textarea>
+        {% if errors.description %}<p class="field__error" id="description-error">{{ errors.description }}</p>{% endif %}
+      </div>
+
+      {% if not board %}
+      <p class="form__note">The board starts with three lanes: To do, In progress and Done. You can rename, add and delete lanes later.</p>
+      {% endif %}
+
+      <div class="form__actions">
+        {% if board %}
+        <button class="btn btn--danger form__delete" type="submit" form="delete-form">Delete board</button>
+        {% endif %}
+        <a class="btn" href="{{ cancel_url }}">Cancel</a>
+        <button class="btn btn--primary" type="submit">{{ submit_label }}</button>
+      </div>
+    </form>
+
+    {% if board %}
+    <form id="delete-form" method="post" action="{{ url('delete_board', board_id=board.id) }}"
+          data-confirm="Delete the board “{{ board.name }}” with its {{ board.lanes|length }} lanes and {{ task_count }} tasks? This cannot be undone."></form>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

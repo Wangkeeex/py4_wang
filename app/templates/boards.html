@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% from "macros.html" import plus_icon with context %}
+
+{% block title %}All boards{% endblock %}
+
+{% block content %}
+<header class="board-head">
+  <div>
+    <h1>All boards</h1>
+    <p class="board-head__meta">{{ items|length }} board{{ "" if items|length == 1 else "s" }} · each board has its own lanes and tasks</p>
+  </div>
+</header>
+
+<ul class="board-list">
+  {% for board, stats in items %}
+  <li class="board-card" id="board-{{ board.id }}">
+    <div class="tape board-card__tape">
+      <h2><a href="{{ url('board', board_id=board.id) }}">{{ board.name }}</a></h2>
+    </div>
+    {% if board.description %}<p class="board-card__text">{{ board.description }}</p>{% endif %}
+    <ul class="board-card__lanes" aria-label="Lanes">
+      {% for lane in board.lanes %}
+      <li><span class="board-card__count">{{ lane.tasks|length }}</span>{{ lane.name }}</li>
+      {% else %}
+      <li class="board-card__none">No lanes yet</li>
+      {% endfor %}
+    </ul>
+    <p class="board-card__meta">
+      <strong>{{ stats.done }} of {{ stats.total }} done</strong>
+      {%- if stats.overdue %} · <span class="text-danger">{{ stats.overdue }} overdue</span>{% endif %}
+      {%- if stats.due_today %} · <span class="text-warning">{{ stats.due_today }} due today</span>{% endif %}
+    </p>
+  </li>
+  {% endfor %}
+  <li class="board-card board-card--new">
+    <a href="{{ url('new_board') }}">
+      <span class="board-card__plus" aria-hidden="true">{{ plus_icon() }}</span>
+      New board
+      <span class="board-card__hint">Starts with To do, In progress and Done</span>
+    </a>
+  </li>
+</ul>
+{% endblock %}

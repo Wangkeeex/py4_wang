@@ -6,7 +6,9 @@
 {% block content %}
 <div class="narrow">
   <nav class="crumbs" aria-label="Breadcrumb">
-    <a href="{{ url('board') }}">Board</a>
+    <a href="{{ url('boards') }}">All boards</a>
+    {{ chevron_icon() }}
+    <a href="{{ url('board', board_id=board.id) }}">{{ board.name }}</a>
     {{ chevron_icon() }}
     {% if task %}
     <a href="{{ url('task_detail', task_id=task.id) }}">#{{ "%03d" % task.id }}</a>
@@ -56,14 +58,14 @@
       </fieldset>
 
       <div class="field-row">
-        <div class="field{% if errors.status %} field--error{% endif %}">
-          <label for="status">Column</label>
-          <select class="input" id="status" name="status">
-            {% for option in Status %}
-            <option value="{{ option.value }}"{% if values.status == option.value %} selected{% endif %}>{{ option.label }}</option>
+        <div class="field{% if errors.lane_id %} field--error{% endif %}">
+          <label for="lane_id">Lane</label>
+          <select class="input" id="lane_id" name="lane_id">
+            {% for lane in board.lanes %}
+            <option value="{{ lane.id }}"{% if values.lane_id == lane.id|string %} selected{% endif %}>{{ lane.name }}</option>
             {% endfor %}
           </select>
-          {% if errors.status %}<p class="field__error">{{ errors.status }}</p>{% endif %}
+          {% if errors.lane_id %}<p class="field__error">{{ errors.lane_id }}</p>{% endif %}
         </div>
 
         <div class="field{% if errors.due_date %} field--error{% endif %}">

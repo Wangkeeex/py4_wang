@@ -6,7 +6,7 @@ from fastapi import Request
 from fastapi.templating import Jinja2Templates
 
 from app.config import APP_DIR
-from app.models import Priority, Status, Task
+from app.models import Priority, Task
 
 
 def _url_helpers(request: Request) -> dict:
@@ -52,7 +52,6 @@ templates = Jinja2Templates(
 )
 templates.env.globals.update(
     Priority=Priority,
-    Status=Status,
     due_badge=due_badge,
 )
 templates.env.filters["day"] = format_day

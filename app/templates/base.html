@@ -14,25 +14,39 @@
 <body>
   <header class="topbar">
     <div class="topbar__inner">
-      <a class="brand" href="{{ url('board') }}">
+      <a class="brand" href="{{ url('boards') }}">
         <span class="brand__note" aria-hidden="true">
           <svg viewBox="0 0 16 16"><rect x="2" y="2" width="3" height="12" rx="1"/><rect x="6.5" y="2" width="3" height="8" rx="1"/><rect x="11" y="2" width="3" height="5" rx="1"/></svg>
         </span>
         Kanban
       </a>
 
-      <form class="search" method="get" action="{{ url('board') }}" role="search">
+      {% if board %}
+      <form class="search" method="get" action="{{ url('board', board_id=board.id) }}" role="search">
         <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.75" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="m10.5 10.5 3.25 3.25" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
-        <label class="visually-hidden" for="q">Search tasks</label>
-        <input id="q" type="search" name="q" value="{{ q|default('') }}" placeholder="Search tasks" maxlength="100" autocomplete="off">
+        <label class="visually-hidden" for="q">Search tasks on this board</label>
+        <input id="q" type="search" name="q" value="{{ q|default('') }}" placeholder="Search this board" maxlength="100" autocomplete="off">
         {% if priority %}<input type="hidden" name="priority" value="{{ priority.value }}">{% endif %}
         <kbd aria-hidden="true">/</kbd>
       </form>
+      {% endif %}
 
-      <a class="btn btn--primary topbar__new" href="{{ url('new_task') }}">
+      <nav class="topbar__links" aria-label="Main">
+        <a href="{{ url('boards') }}"{% if not board %} aria-current="page"{% endif %}>All boards</a>
+        <a href="{{ url('swagger_ui_html') }}">API docs</a>
+      </nav>
+
+      {% if board and board.lanes %}
+      <a class="btn btn--primary topbar__new" href="{{ url('new_task', board_id=board.id) }}">
         <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3.25v9.5M3.25 8h9.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
         <span class="topbar__new-label">New task</span>
       </a>
+      {% elif not board %}
+      <a class="btn btn--primary topbar__new" href="{{ url('new_board') }}">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3.25v9.5M3.25 8h9.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        <span class="topbar__new-label">New board</span>
+      </a>
+      {% endif %}
     </div>
   </header>
 
@@ -42,7 +56,7 @@
 
   <footer class="footer">
     <div class="footer__inner">
-      <span>Kanban Board</span>
+      <span>Kanban Board · <a href="{{ url('swagger_ui_html') }}">API docs</a></span>
       <span>Lab 4 · Python in Industrial Environment</span>
     </div>
   </footer>
