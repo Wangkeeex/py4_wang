@@ -1,51 +1,71 @@
-# Design system: "Andon"
+# Design system: "Sticky-note wall"
 
-The board is drawn as a Toyota-style production board, where the kanban method comes from. Tasks are numbered kanban cards, the columns are stations with ink name plates, and andon lamps light up when a station holds work or needs attention. The screen is a working tool first. The visual world adds only type, palette, density and one signature move, the andon strip.
+The board is drawn as the kanban wall in a team room. Tasks are sticky notes, and a note's colour is its priority. Each column is headed by a strip of blue painter's tape with a marker label. State is marked in marker: a red ring round an overdue date and a green tick on a finished note. The screen is a working tool first. The visual world supplies only the type, the palette, the density and one signature move.
 
-All tokens live at the top of `app/static/css/style.css`.
+All tokens live at the top of `app/static/css/style.css`. The dark values are in its `prefers-color-scheme: dark` block.
 
 ## Palette
 
-Colour strategy: restrained ground, committed shell. Every colour carries a meaning.
+Each colour does one job.
 
 | Role | Light | Dark | Used for |
 |---|---|---|---|
-| Ground | `#e7e9ec` | `#0f1114` | Page background (cool concrete) |
-| Lane | `#dcdfe3` | `#171a1e` | Station lanes, chips |
-| Surface | `#ffffff` | `#1f2227` | Cards, panels, inputs |
-| Plate | `#15171b` | `#050607` | Andon strip, station name plates |
-| Text | `#15171b` | `#eceef1` | Body text |
-| Safety yellow | `#ffcc00` | `#ffcc00` | Top rail, selection, focus glow on inputs, hazard tape |
-| Lamp: to do | `#f4f5f7` | same | Station holds work |
-| Lamp: in progress / due today | `#f2a900` | same | Work under way, due today |
-| Lamp: done | `#22a55c` | same | Finished work |
-| Lamp: overdue | `#e2321f` | same | Overdue tasks, 404 |
-| Focus ring | `#2f6feb` | `#6f9bff` | Keyboard focus outline |
+| Wall | `#f4f5f2` | `#17191b` | Page background |
+| Panel | `#ffffff` | `#212427` | Forms, details panel, filter chips |
+| Line | `#dfe2db` / strong `#c4c8bf` | `#33373b` / `#4a4f54` | Borders, rules, input outlines |
+| Ink | `#1e1f22` | `#ecedea` | Body text |
+| Muted | `#5b5e64` | `#a3a69f` | Secondary text |
+| Tape | `#7db4ea` (strip at 80%) | `#2f5d8c` (strip `#4a90d9` at 42%) | Top bar and column strips only |
+| Tape ink | `#10233a` | `#eaf3ff` | Text on tape |
+| Note: High | `#ffc4ce` | `#f0b6c0` | High priority notes |
+| Note: Medium | `#fff3a1` | `#ece18e` | Medium priority notes, error and empty-search notes |
+| Note: Low | `#c6f1dc` | `#b6e2cb` | Low priority notes |
+| Note ink | `#1e1f22` / `#45433c` | same | Text on notes, in both themes |
+| Marker red | `#d63a2f` | `#d23b30` | Overdue ring only (text on notes `#a51d16`) |
+| Marker green | `#1f8f4e` | `#1b7d43` | Done tick only |
+| Primary | `#1e1f22` | `#ecedea` | The one primary button per view |
+| Danger | `#c42d22` | `#ff7a70` | Delete buttons, form errors |
+| Focus | `#2f6fbf` | `#7fb2ee` | Focus outline and input focus ring |
+| Highlight | yellow at 70% | yellow at 35% | Text selection, like a highlighter |
 
 ## Type
 
-One family: Inter (variable, self-hosted in `app/static/fonts`, SIL OFL).
+| Element | Font | Size / weight |
+|---|---|---|
+| Page title | Figtree | 34px / 750, tracking -0.02em (30px on phones) |
+| Panel heading | Figtree | 28px / 750 |
+| Detail note title | Figtree | 30px / 700 (25px on phones) |
+| Note title | Figtree | 17px / 700 |
+| Body, note text, inputs | Figtree | 15–16.5px / 400 |
+| Metadata (id, priority, due) | Figtree | 13.5px / 650, tabular figures |
+| Tape labels and counts | Permanent Marker | 22px, uppercase |
+| Error code | Permanent Marker | 64px |
 
-| Element | Size / weight |
-|---|---|
-| Page title | 28px / 750, tracking -0.02em |
-| Panel title | 24px / 750 |
-| Card title | 14.5px / 650 |
-| Body | 14px / 400 |
-| Station and andon labels | 11.5–12px / 700–750, uppercase, tracking 0.08em |
-| Card number, counts, dates | tabular figures |
+No text is smaller than 13px. Both fonts are self-hosted (`app/static/fonts`, see its README). Permanent Marker is used only on tape and on the error note.
+
+## Shape, depth and motion
+
+- Notes have 2px corners, controls 8px, panels 10px.
+- Note shadow: `0 1px 1px` plus `0 12px 14px -10px` at 38% ink. On hover it lifts to `0 22px 24px -14px`.
+- Notes tilt under 1°, by position: -0.7°, 0.5°, -0.2°. Tape strips tilt -0.4° to 0.3° and overhang the column by 6px on each side.
+- Easing is `cubic-bezier(0.16, 1, 0.3, 1)`. Transitions run 150–250ms.
+- **Signature move.** Under the pointer or keyboard focus, a note straightens and rises 2px. After a move, the page opens at `/#task-N`. The note that moved then presses onto the wall (0.7s, from scale 1.05), and its ring or tick draws in.
+- `prefers-reduced-motion` turns off every animation and transition.
 
 ## Components
 
-- **Andon strip:** five cells on a plate: To do, In progress, Done, Due today, Overdue. A lamp is lit when its count is above zero; alert counts take the lamp colour.
-- **Station lane:** an ink name plate (lamp, uppercase name, count, add button) over a lane-coloured list.
-- **Kanban card:** white, 3px corners, card number `No. 004` top left, priority (signal bars) or a green DONE stamp top right, title, two-line description, due-date chip, move buttons. Overdue cards get a full red border.
-- **Buttons:** ink primary (yellow primary inside pages in dark mode), white secondary, red-outlined danger, ghost.
-- **Danger zone:** irreversible actions sit next to a strip of yellow-black hazard tape.
+- **Top bar.** A full-width tape strip. On the left, the brand: a small yellow note holding three bars. In the middle, the search field; pressing `/` focuses it. On the right, the black "New task" button. On phones the bar stays one row and the button shows only "+".
+- **Legend filter.** The chips All, High, Medium and Low. Each priority chip carries a swatch of its note colour, so the filter is also the colour key. The active chip gets a 2px ink border.
+- **Column.** A tape strip with the marker name, a right-aligned count and a "+" add button. Below it is a list of notes. An empty column shows a dashed outline with "Add a task".
+- **Sticky note.** In order: the title, which is a link covering the whole note; up to three lines of description; then a meta row with `#001`, the priority word, the due date and the move arrows. The priority is always written as text as well as shown in colour.
+- **No results.** One medium-colour note spans the columns: "Nothing matches …", with a "Clear filters" button.
+- **Forms.** White panel with labelled 46px inputs. Priority is picked by clicking one of three coloured notes; the chosen note lifts, gets an ink outline and a green tick. Errors show a red alert at the top and a message under each field, and the page returns status 422. "Delete task" sits at the left of the actions row and asks for confirmation.
+- **Detail page.** A large note, at most 620px wide, holds the title, the description and the meta row. Beside it, a details panel lists the column, priority, due date, created and updated times, and holds the move form and a link back to the note on the board.
+- **Error page.** One yellow note with the code in marker, a short message and "Back to the board".
 
 ## Rules
 
-- Corners are 3–4px; nothing is pill-shaped except lamps.
-- No one-sided coloured bars, gradient text or eyebrow labels above headings.
-- Motion is 150–200ms and only shows state: card lift on hover, a yellow flash on the card you just created or moved.
-- Empty lanes tell the user what to do next.
+- Colour has one job each: note colour means priority, tape means structure, red means overdue, green means done.
+- No eyebrow labels above headings, no gradients, no glass, and no one-sided coloured bars.
+- Light and dark follow the operating system. Notes stay light with dark ink in both themes.
+- Under 1000px, the detail page stacks. Under 760px, the columns stack and the form fields go to one column.
