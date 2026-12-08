@@ -1336,7 +1336,8 @@ input[type="date"].input::-webkit-calendar-picker-indicator {
   }
 
   .tape {
-    margin-bottom: 18px;
+    min-height: 44px;
+    margin-bottom: 16px;
   }
 
   .legend {
