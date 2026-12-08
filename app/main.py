@@ -10,15 +10,25 @@ from app.config import APP_DIR
 from app.db import SessionLocal, engine
 from app.errors import register_error_handlers
 from app.models import create_tables
-from app.routers import api, pages
+from app.routers import api, docs, pages
 from app.seed import seed_demo_boards
 
 DESCRIPTION = """
-Kanban boards with lanes and tasks.
+Kanban boards with lanes and tasks. [Back to the boards](/)
 
 A **board** has lanes, and a **lane** has tasks. Deleting a board deletes
 its lanes and their tasks; deleting a lane deletes its tasks.
+
+Every request below can be tried: open it and press **Execute**. The ids
+of the demo data start at 1, so `board_id = 1`, `lane_id = 1` and
+`task_id = 1` work on a fresh database.
 """
+
+TAGS = [
+    {"name": "boards", "description": "Boards. A new board gets three lanes."},
+    {"name": "lanes", "description": "Lanes (columns) of a board, in order."},
+    {"name": "tasks", "description": "Tasks. Each task is in one lane."},
+]
 
 
 @asynccontextmanager
@@ -33,9 +43,12 @@ app = FastAPI(
     title="Kanban Board",
     description=DESCRIPTION,
     version="2.0",
+    openapi_tags=TAGS,
+    docs_url=None,
     lifespan=lifespan,
 )
 app.mount("/static", StaticFiles(directory=APP_DIR / "static"), name="static")
+app.include_router(docs.router)
 app.include_router(api.router)
 app.include_router(pages.router)
 register_error_handlers(app)

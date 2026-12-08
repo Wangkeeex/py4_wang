@@ -19,8 +19,6 @@ from app.models import (
     Priority,
 )
 
-_STRIP = ConfigDict(str_strip_whitespace=True)
-
 
 def _blank_date_is_none(value: object) -> object:
     return None if value == "" else value
@@ -31,7 +29,17 @@ def _blank_date_is_none(value: object) -> object:
 
 
 class BoardIn(BaseModel):
-    model_config = _STRIP
+    model_config = ConfigDict(
+        str_strip_whitespace=True,
+        json_schema_extra={
+            "examples": [
+                {
+                    "name": "Diploma project",
+                    "description": "Chapters and experiments",
+                }
+            ]
+        },
+    )
 
     name: str = Field(min_length=1, max_length=BOARD_NAME_MAX_LENGTH)
     description: str = Field(
@@ -40,7 +48,10 @@ class BoardIn(BaseModel):
 
 
 class BoardUpdate(BaseModel):
-    model_config = _STRIP
+    model_config = ConfigDict(
+        str_strip_whitespace=True,
+        json_schema_extra={"examples": [{"name": "Diploma project 2027"}]},
+    )
 
     name: str = Field(
         default=None, min_length=1, max_length=BOARD_NAME_MAX_LENGTH
@@ -51,7 +62,10 @@ class BoardUpdate(BaseModel):
 
 
 class LaneIn(BaseModel):
-    model_config = _STRIP
+    model_config = ConfigDict(
+        str_strip_whitespace=True,
+        json_schema_extra={"examples": [{"name": "Review", "is_done": False}]},
+    )
 
     name: str = Field(min_length=1, max_length=LANE_NAME_MAX_LENGTH)
     is_done: bool = Field(
@@ -60,7 +74,12 @@ class LaneIn(BaseModel):
 
 
 class LaneUpdate(BaseModel):
-    model_config = _STRIP
+    model_config = ConfigDict(
+        str_strip_whitespace=True,
+        json_schema_extra={
+            "examples": [{"name": "Code review", "position": 1}]
+        },
+    )
 
     name: str = Field(
         default=None, min_length=1, max_length=LANE_NAME_MAX_LENGTH
@@ -72,7 +91,20 @@ class LaneUpdate(BaseModel):
 
 
 class TaskIn(BaseModel):
-    model_config = _STRIP
+    model_config = ConfigDict(
+        str_strip_whitespace=True,
+        json_schema_extra={
+            "examples": [
+                {
+                    "lane_id": 1,
+                    "title": "Try the API",
+                    "description": "Created from /docs",
+                    "priority": "high",
+                    "due_date": "2026-12-20",
+                }
+            ]
+        },
+    )
 
     lane_id: int = Field(description="The lane the task is in.")
     title: str = Field(min_length=1, max_length=TITLE_MAX_LENGTH)
@@ -86,7 +118,10 @@ class TaskIn(BaseModel):
 
 
 class TaskUpdate(BaseModel):
-    model_config = _STRIP
+    model_config = ConfigDict(
+        str_strip_whitespace=True,
+        json_schema_extra={"examples": [{"lane_id": 3, "priority": "low"}]},
+    )
 
     lane_id: int = Field(
         default=None, description="Move the task to another lane."

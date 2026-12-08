@@ -1,0 +1,69 @@
+/* The site's tape-blue top bar above the Swagger UI page. */
+
+@font-face {
+  font-family: "Figtree";
+  font-weight: 300 900;
+  font-display: swap;
+  src: url("../fonts/figtree-latin.woff2") format("woff2");
+}
+
+body {
+  margin: 0;
+}
+
+.docs-bar {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  height: 56px;
+  padding: 0 20px;
+  background: #7db4ea;
+  color: #10233a;
+  font-family: "Figtree", system-ui, sans-serif;
+}
+
+.docs-bar__back {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 38px;
+  padding: 0 16px 0 12px;
+  border-radius: 8px;
+  background: #1e1f22;
+  color: #ffffff;
+  font-size: 15px;
+  font-weight: 650;
+  text-decoration: none;
+}
+
+.docs-bar__back:hover {
+  background: #000000;
+}
+
+.docs-bar__back:focus-visible {
+  outline: 2px solid #10233a;
+  outline-offset: 2px;
+}
+
+.docs-bar__back svg {
+  width: 16px;
+  height: 16px;
+}
+
+.docs-bar__title {
+  font-size: 16px;
+  font-weight: 700;
+}
+
+@media (max-width: 600px) {
+  .docs-bar {
+    padding: 0 16px;
+  }
+
+  .docs-bar__title {
+    display: none;
+  }
+}
