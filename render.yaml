@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: py4-wang-kanban
+    name: py4-wang
     runtime: python
     plan: free
     buildCommand: pip install -r requirements.txt

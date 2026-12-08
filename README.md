@@ -6,7 +6,7 @@
 **Topic:** Kanban board
 **Level:** good
 
-**Application:** https://py4-wang-kanban.onrender.com
+**Application:** https://py4-wang.onrender.com
 **Repository:** https://github.com/Wangkeeex/py4_wang
 
 ## What is implemented
@@ -124,7 +124,7 @@ py4_wang/
 Example:
 
 ```bash
-curl -X POST https://py4-wang-kanban.onrender.com/api/tasks \
+curl -X POST https://py4-wang.onrender.com/api/tasks \
   -H "Content-Type: application/json" \
   -d '{"lane_id": 1, "title": "Try the API", "priority": "high"}'
 ```
@@ -150,7 +150,7 @@ curl -X POST https://py4-wang-kanban.onrender.com/api/tasks \
 ## Deployment
 
 - **Hosting:** Render (render.com), free plan, web service connected to this GitHub repository. The settings are in `render.yaml`.
-- **Address:** https://py4-wang-kanban.onrender.com (API documentation: https://py4-wang-kanban.onrender.com/docs)
+- **Address:** https://py4-wang.onrender.com (API documentation: https://py4-wang.onrender.com/docs)
 - **Build command:** `pip install -r requirements.txt`
 - **Start command:** `uvicorn app.main:app --host 0.0.0.0 --port $PORT`
 - **Settings:** `PYTHON_VERSION=3.13.1`. No secrets are needed at this level. `DATABASE_URL` can point to another SQLite file; by default `kanban.db` is created next to the code.
