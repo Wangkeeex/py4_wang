@@ -1276,16 +1276,37 @@ input[type="date"].input::-webkit-calendar-picker-indicator {
   }
 
   .topbar__inner {
-    flex-wrap: wrap;
     gap: 12px;
-    height: auto;
-    padding: 12px 16px 14px;
+    height: 60px;
+    padding: 0 16px;
+  }
+
+  .brand {
+    gap: 9px;
+    font-size: 17px;
   }
 
   .search {
-    flex-basis: 100%;
-    order: 3;
+    min-width: 0;
     max-width: none;
+  }
+
+  .search input {
+    padding-right: 12px;
+  }
+
+  .topbar__new {
+    width: 40px;
+    padding: 0;
+  }
+
+  .topbar__new-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
   }
 
   .search kbd {
@@ -1293,7 +1314,7 @@ input[type="date"].input::-webkit-calendar-picker-indicator {
   }
 
   .page {
-    padding: 26px 16px 56px;
+    padding: 20px 16px 56px;
   }
 
   .board-head {
@@ -1308,8 +1329,16 @@ input[type="date"].input::-webkit-calendar-picker-indicator {
   }
 
   .board-head__meta {
-    margin-top: 6px;
+    margin-top: 4px;
     font-size: 15px;
+  }
+
+  .board-head__day {
+    display: none;
+  }
+
+  .tape {
+    margin-bottom: 18px;
   }
 
   .legend {

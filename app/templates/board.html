@@ -8,7 +8,7 @@
   <div>
     <h1>Board</h1>
     <p class="board-head__meta">
-      {{ today.strftime("%A") }}, {{ today|day }}
+      <span class="board-head__day">{{ today.strftime("%A") }},</span> {{ today|day }}
       · <strong>{{ stats.done }} of {{ stats.total }} done</strong>
       {%- if stats.overdue %} · <span class="text-danger">{{ stats.overdue }} overdue</span>{% endif %}
       {%- if stats.due_today %} · <span class="text-warning">{{ stats.due_today }} due today</span>{% endif %}
