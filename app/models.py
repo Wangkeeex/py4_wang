@@ -63,6 +63,14 @@ class Board(Base):
         order_by="Lane.position, Lane.id",
     )
 
+    @property
+    def task_count(self) -> int:
+        return sum(lane.task_count for lane in self.lanes)
+
+    @property
+    def done_count(self) -> int:
+        return sum(lane.task_count for lane in self.lanes if lane.is_done)
+
 
 class Lane(Base):
     __tablename__ = "lanes"
@@ -81,6 +89,10 @@ class Lane(Base):
         cascade="all, delete-orphan",
         passive_deletes=True,
     )
+
+    @property
+    def task_count(self) -> int:
+        return len(self.tasks)
 
     def _neighbour(self, step: int) -> "Lane | None":
         lanes = self.board.lanes

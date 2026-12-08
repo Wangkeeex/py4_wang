@@ -13,6 +13,7 @@ from app.schemas import (
     BoardIn,
     BoardOut,
     BoardUpdate,
+    HealthOut,
     LaneIn,
     LaneOut,
     LaneUpdate,
@@ -60,6 +61,12 @@ def _lane_for_task(db: Session, lane_id: int) -> Lane:
     return lane
 
 
+@router.get("/health", tags=["service"])
+def health(db: DbSession) -> HealthOut:
+    """The service is up and the database answers."""
+    return HealthOut(status="ok", boards=crud.count_boards(db))
+
+
 # Boards
 
 
@@ -87,6 +94,16 @@ def update_board(
     board_id: int, data: BoardUpdate, db: DbSession
 ) -> BoardDetailOut:
     return crud.update_board(db, _board_or_404(db, board_id), data)
+
+
+@router.put("/boards/{board_id}", tags=["boards"], responses=_NOT_FOUND)
+def replace_board(
+    board_id: int, data: BoardIn, db: DbSession
+) -> BoardDetailOut:
+    """Replace the name and the description; a missing description
+    becomes empty."""
+    full = BoardUpdate(**data.model_dump())
+    return crud.update_board(db, _board_or_404(db, board_id), full)
 
 
 @router.delete(
@@ -175,17 +192,30 @@ def get_task(task_id: int, db: DbSession) -> TaskOut:
 
 @router.patch("/tasks/{task_id}", tags=["tasks"], responses=_NOT_FOUND)
 def update_task(task_id: int, data: TaskUpdate, db: DbSession) -> TaskOut:
-    """Change a task. Setting `lane_id` moves it to another lane of the
-    same board."""
+    """Change some fields of a task. Setting `lane_id` moves it to another
+    lane of the same board."""
     task = _task_or_404(db, task_id)
     if data.lane_id is not None:
-        lane = _lane_for_task(db, data.lane_id)
-        if lane.board_id != task.board_id:
-            raise HTTPException(
-                status.HTTP_422_UNPROCESSABLE_CONTENT,
-                f"Lane {lane.id} belongs to another board",
-            )
+        _check_same_board(db, task, data.lane_id)
     return crud.update_task(db, task, data)
+
+
+@router.put("/tasks/{task_id}", tags=["tasks"], responses=_NOT_FOUND)
+def replace_task(task_id: int, data: TaskIn, db: DbSession) -> TaskOut:
+    """Replace every field of a task; fields left out get their defaults."""
+    task = _task_or_404(db, task_id)
+    _check_same_board(db, task, data.lane_id)
+    return crud.update_task(db, task, TaskUpdate(**data.model_dump()))
+
+
+def _check_same_board(db: Session, task: Task, lane_id: int) -> None:
+    """A task may move only to a lane of its own board: otherwise 422."""
+    lane = _lane_for_task(db, lane_id)
+    if lane.board_id != task.board_id:
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT,
+            f"Lane {lane.id} belongs to another board",
+        )
 
 
 @router.delete(

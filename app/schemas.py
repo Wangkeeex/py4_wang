@@ -143,6 +143,7 @@ class LaneOut(BaseModel):
     name: str
     position: int
     is_done: bool
+    task_count: int
 
 
 class BoardOut(BaseModel):
@@ -152,6 +153,8 @@ class BoardOut(BaseModel):
     name: str
     description: str
     created_at: datetime
+    task_count: int
+    done_count: int
 
 
 class BoardDetailOut(BoardOut):
@@ -197,3 +200,8 @@ def error_messages(error: ValidationError) -> dict[str, str]:
             text = _MESSAGES.get(item["type"], item["msg"])
         messages.setdefault(field, text)
     return messages
+
+
+class HealthOut(BaseModel):
+    status: str
+    boards: int

@@ -15,7 +15,7 @@ Satisfactory level:
 
 - The project is split into modules: `main.py` (application), `db.py` (SQLite connection), `models.py` (tables), `crud.py` (queries), `schemas.py` (validation), `routers/pages.py` (pages), `routers/api.py` (JSON API), `errors.py` (error responses)
 - Add, edit and delete a task; deleting asks for confirmation
-- Move a task to the previous or next lane from its card, or to any lane from its page
+- Move a task by dragging its note to another lane, with the arrow buttons on the note (keyboard and phones), or to any lane from its page
 - A page for each task with all its fields
 - Search by text in titles and descriptions, filter by priority
 - Form validation: errors are shown next to the fields, the response status is 422
@@ -30,11 +30,13 @@ Good level:
 - Pages for boards: list of all boards, create, rename, delete
 - Pages for lanes: add a lane, rename it, mark it as a "done" lane, move it left or right, delete it
 - Two demo boards with their own lanes: "Lab 4 · Kanban board" and "Exam session"
-- JSON API under `/api` with GET, POST, PATCH and DELETE, status codes 200, 201, 204, 404 and 422 (see the table below)
-- Interactive API documentation at `/docs`, where every request can be tried
+- JSON API under `/api` with GET, POST, PUT, PATCH and DELETE, status codes 200, 201, 204, 404 and 422 (see the table below)
+- PUT replaces a whole record, PATCH changes only the fields sent; a task can only be moved to a lane of its own board (otherwise 422)
+- Boards and lanes in the API carry task counts (`task_count`, `done_count`)
+- Interactive API documentation at `/docs`, where every request can be tried with ready example data; a bar at the top leads back to the boards
 - Errors under `/api` are answered in JSON; errors on pages show an HTML page
 - Git history with meaningful commits; `.gitignore` keeps out `.venv`, `.env` and `*.db`
-- Deployed on Render (free plan), see "Deployment"
+- Deployed on Render (free plan), with a health check at `/api/health`, see "Deployment"
 - Code style is checked with ruff (PEP 8, lines up to 79 characters)
 
 ## Running on your computer
@@ -109,6 +111,7 @@ py4_wang/
 | POST | `/api/boards` | Create a board (with To do, In progress, Done lanes unless `?with_lanes=false`) | 201, 422 |
 | GET | `/api/boards/{id}` | A board with its lanes | 200, 404 |
 | PATCH | `/api/boards/{id}` | Change name or description | 200, 404, 422 |
+| PUT | `/api/boards/{id}` | Replace name and description | 200, 404, 422 |
 | DELETE | `/api/boards/{id}` | Delete a board with its lanes and tasks | 204, 404 |
 | GET | `/api/boards/{id}/lanes` | Lanes of a board, in order | 200, 404 |
 | POST | `/api/boards/{id}/lanes` | Add a lane at the end | 201, 404, 422 |
@@ -119,7 +122,9 @@ py4_wang/
 | POST | `/api/tasks` | Create a task in a lane (`lane_id` in the body) | 201, 422 |
 | GET | `/api/tasks/{id}` | A task | 200, 404 |
 | PATCH | `/api/tasks/{id}` | Change a task; `lane_id` moves it to another lane of the same board | 200, 404, 422 |
+| PUT | `/api/tasks/{id}` | Replace every field of a task | 200, 404, 422 |
 | DELETE | `/api/tasks/{id}` | Delete a task | 204, 404 |
+| GET | `/api/health` | The service and its database answer | 200 |
 
 Example:
 
@@ -154,6 +159,7 @@ curl -X POST https://py4-wang.onrender.com/api/tasks \
 - **Build command:** `pip install -r requirements.txt`
 - **Start command:** `uvicorn app.main:app --host 0.0.0.0 --port $PORT`
 - **Settings:** `PYTHON_VERSION=3.13.1`. No secrets are needed at this level. `DATABASE_URL` can point to another SQLite file; by default `kanban.db` is created next to the code.
+- **Health check:** `/api/health` answers `{"status": "ok", ...}` when the service and its database work.
 - **Deploys:** every push to `main` deploys again automatically.
 
 Known limitations of the free plan:

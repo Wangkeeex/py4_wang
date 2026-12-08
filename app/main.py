@@ -28,6 +28,7 @@ TAGS = [
     {"name": "boards", "description": "Boards. A new board gets three lanes."},
     {"name": "lanes", "description": "Lanes (columns) of a board, in order."},
     {"name": "tasks", "description": "Tasks. Each task is in one lane."},
+    {"name": "service", "description": "Health check for the hosting."},
 ]
 
 
