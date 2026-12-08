@@ -31,7 +31,7 @@
   Showing <strong>{{ shown }}</strong> of {{ total }}
   {%- if q %} matching “{{ q }}”{% endif %}
   {%- if priority %} with {{ priority.label|lower }} priority{% endif %}
-  <a href="{{ url('board') }}">Clear filters</a>
+  {% if shown %}<a href="{{ url('board') }}">Clear filters</a>{% endif %}
 </p>
 {% endif %}
 
