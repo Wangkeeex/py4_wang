@@ -309,7 +309,7 @@ h3 {
   border-radius: 5px;
   color: var(--muted);
   font: inherit;
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 700;
   text-align: center;
   translate: 0 -50%;
@@ -526,8 +526,8 @@ h3 {
   align-items: center;
   gap: 10px;
   min-height: 48px;
-  margin-bottom: 22px;
-  padding: 0 8px 0 18px;
+  margin: 0 -6px 22px;
+  padding: 0 14px 0 24px;
   background: var(--tape-strip);
   color: var(--tape-ink);
   rotate: -0.4deg;
@@ -571,6 +571,27 @@ h3 {
   margin: 0;
   padding: 0;
   list-style: none;
+}
+
+.wall__nothing {
+  grid-column: 1 / -1;
+  justify-self: center;
+  width: min(100%, 480px);
+  margin-top: 4px;
+  padding: 26px 30px 30px;
+  rotate: -0.6deg;
+}
+
+.wall__nothing h2 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 750;
+  line-height: 1.3;
+}
+
+.wall__nothing .note__text {
+  display: block;
+  margin: 6px 0 18px;
 }
 
 .notes__empty {
@@ -654,7 +675,7 @@ h3 {
   margin: 4px 0 0;
   overflow: hidden;
   color: var(--note-ink-2);
-  font-size: 14.5px;
+  font-size: 15px;
   line-height: 1.5;
   -webkit-line-clamp: 3;
   -webkit-box-orient: vertical;
@@ -1050,31 +1071,8 @@ input[type="date"].input::-webkit-calendar-picker-indicator {
   border-top: 1px solid var(--line);
 }
 
-.danger-zone {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px 24px;
-  margin-top: 22px;
-  padding: 22px 28px;
-  border-color: var(--danger-line);
-}
-
-.danger-zone h2 {
-  margin: 0;
-  font-size: 17px;
-  font-weight: 700;
-}
-
-.danger-zone p {
-  margin: 2px 0 0;
-  color: var(--muted);
-  font-size: 15px;
-}
-
-.danger-zone form {
-  margin: 0;
+.form__delete {
+  margin-right: auto;
 }
 
 /* Task detail: the note taken off the wall, with its details beside it */
@@ -1101,6 +1099,11 @@ input[type="date"].input::-webkit-calendar-picker-indicator {
   margin: 0;
 }
 
+.detail-page {
+  max-width: 1020px;
+  margin: 0 auto;
+}
+
 .detail {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 360px;
@@ -1111,18 +1114,13 @@ input[type="date"].input::-webkit-calendar-picker-indicator {
 .note--large {
   display: flex;
   flex-direction: column;
-  min-height: 340px;
+  min-height: 280px;
   padding: 26px 32px 24px;
   rotate: -0.4deg;
 }
 
-.note__meta--top {
-  min-height: 0;
-  margin-top: 0;
-}
-
 .note--large .note__title {
-  margin-top: 12px;
+  margin-top: 4px;
   padding-right: 56px;
   font-size: 30px;
   line-height: 1.2;
@@ -1216,7 +1214,7 @@ input[type="date"].input::-webkit-calendar-picker-indicator {
 .error-page__note {
   width: min(100%, 440px);
   padding: 30px 32px 34px;
-  rotate: -1.2deg;
+  rotate: -0.8deg;
 }
 
 .error-page__code {
@@ -1320,8 +1318,8 @@ input[type="date"].input::-webkit-calendar-picker-indicator {
   .board-head {
     flex-direction: column;
     align-items: stretch;
-    gap: 16px;
-    margin-bottom: 24px;
+    gap: 14px;
+    margin-bottom: 20px;
   }
 
   .board-head h1 {

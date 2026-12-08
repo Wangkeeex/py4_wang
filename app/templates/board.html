@@ -48,6 +48,7 @@
       {% for task in tasks %}
         {{ task_note(task) }}
       {% else %}
+        {% if not (filtering and shown == 0) %}
         <li class="notes__empty">
           {% if filtering %}
           <p>No notes here match the filter.</p>
@@ -56,9 +57,20 @@
           <a href="{{ url('new_task') }}?status={{ status.value }}">Add a task</a>
           {% endif %}
         </li>
+        {% endif %}
       {% endfor %}
     </ol>
   </section>
   {% endfor %}
+
+  {% if filtering and shown == 0 %}
+  <div class="note note--medium wall__nothing" role="status">
+    <h2>
+      {%- if q %}Nothing matches “{{ q }}”{% else %}No {{ priority.label|lower }} priority tasks{% endif -%}
+    </h2>
+    <p class="note__text">Try another word or priority, or clear the filters to see the whole board.</p>
+    <a class="btn" href="{{ url('board') }}">Clear filters</a>
+  </div>
+  {% endif %}
 </div>
 {% endblock %}

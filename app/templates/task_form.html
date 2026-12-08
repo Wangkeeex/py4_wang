@@ -75,23 +75,18 @@
       </div>
 
       <div class="form__actions">
+        {% if task %}
+        <button class="btn btn--danger form__delete" type="submit" form="delete-form">Delete task</button>
+        {% endif %}
         <a class="btn" href="{{ cancel_url }}">Cancel</a>
         <button class="btn btn--primary" type="submit">{{ submit_label }}</button>
       </div>
     </form>
-  </section>
 
-  {% if task %}
-  <section class="panel danger-zone" aria-labelledby="delete-title">
-    <div>
-      <h2 id="delete-title">Delete this task</h2>
-      <p>The note comes off the board for good.</p>
-    </div>
-    <form method="post" action="{{ url('delete_task', task_id=task.id) }}"
-          data-confirm="Delete “{{ task.title }}”? This cannot be undone.">
-      <button class="btn btn--danger" type="submit">Delete task</button>
-    </form>
+    {% if task %}
+    <form id="delete-form" method="post" action="{{ url('delete_task', task_id=task.id) }}"
+          data-confirm="Delete “{{ task.title }}”? This cannot be undone."></form>
+    {% endif %}
   </section>
-  {% endif %}
 </div>
 {% endblock %}

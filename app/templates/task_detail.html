@@ -4,6 +4,7 @@
 {% block title %}{{ task.title }}{% endblock %}
 
 {% block content %}
+<div class="detail-page">
 <div class="detail-head">
   <nav class="crumbs" aria-label="Breadcrumb">
     <a href="{{ url('board') }}">Board</a>
@@ -27,19 +28,17 @@
 <div class="detail">
   <article class="note note--large note--{{ task.priority.value }}{% if task.is_done %} is-done{% endif %}">
     {% if task.is_done %}{{ tick_mark() }}{% endif %}
-    <div class="note__meta note__meta--top">
-      {{ note_id(task) }}
-      <span class="note__prio">{{ task.priority.label }} priority</span>
-    </div>
     <h1 class="note__title">{{ task.title }}</h1>
     {% if task.description %}
     <p class="note__text">{{ task.description }}</p>
     {% else %}
     <p class="note__text is-empty">No description yet. <a href="{{ url('edit_task', task_id=task.id) }}">Add one</a></p>
     {% endif %}
-    {% if task.due_date %}
-    <div class="note__meta">{{ due_label(task) }}</div>
-    {% endif %}
+    <div class="note__meta">
+      {{ note_id(task) }}
+      <span class="note__prio">{{ task.priority.label }} priority</span>
+      {{ due_label(task) }}
+    </div>
   </article>
 
   <aside class="panel detail__side" aria-labelledby="details-title">
@@ -82,5 +81,6 @@
 
     <a class="panel__link" href="{{ url('board') }}#task-{{ task.id }}">Show on the board</a>
   </aside>
+</div>
 </div>
 {% endblock %}

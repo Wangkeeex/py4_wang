@@ -31,7 +31,7 @@ A small Kanban board for personal tasks. Tasks sit in three columns (To do, In p
 ## Evidence on Hand
 
 - Demo data: seven course-themed tasks in `app/seed.py`. They are illustrative, not real usage data.
-- Inter variable font, self-hosted in `app/static/fonts` (SIL OFL).
+- Figtree (SIL OFL) and Permanent Marker (Apache 2.0), self-hosted in `app/static/fonts`.
 - No logos, users, testimonials or metrics exist; none may be invented.
 
 ## Product Principles
