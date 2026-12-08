@@ -46,10 +46,11 @@
 {% endmacro %}
 
 {% macro task_note(task) %}
-<li class="note note--{{ task.priority.value }}{% if task.is_done %} is-done{% endif %}" id="task-{{ task.id }}">
+<li class="note note--{{ task.priority.value }}{% if task.is_done %} is-done{% endif %}" id="task-{{ task.id }}"
+    draggable="true" data-move-url="{{ url('move_task', task_id=task.id) }}" data-lane-id="{{ task.lane_id }}">
   {% if task.is_done %}{{ tick_mark() }}{% endif %}
   <h3 class="note__title">
-    <a href="{{ url('task_detail', task_id=task.id) }}">{{ task.title }}</a>
+    <a href="{{ url('task_detail', task_id=task.id) }}" draggable="false">{{ task.title }}</a>
     {% if task.is_done %}<span class="visually-hidden">(done)</span>{% endif %}
   </h3>
   {% if task.description %}

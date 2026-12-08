@@ -591,6 +591,37 @@ h3 {
   background: var(--tape-hover);
 }
 
+/* Dragging a note to another lane */
+
+.notes .note[draggable="true"] {
+  cursor: grab;
+}
+
+.note.is-dragging {
+  opacity: 0.45;
+  rotate: 0deg;
+}
+
+.column {
+  border-radius: 6px;
+  transition: background-color 0.15s, box-shadow 0.15s;
+}
+
+.column.is-drop-target {
+  background: rgb(125 180 234 / 18%);
+  box-shadow: 0 0 0 2px var(--tape-strip);
+}
+
+.drag-hint {
+  color: var(--muted);
+}
+
+@media (hover: none) {
+  .drag-hint {
+    display: none;
+  }
+}
+
 /* The last column: a form that adds a lane */
 
 .add-lane {

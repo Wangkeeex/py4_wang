@@ -19,6 +19,7 @@
       · <strong>{{ stats.done }} of {{ stats.total }} done</strong>
       {%- if stats.overdue %} · <span class="text-danger">{{ stats.overdue }} overdue</span>{% endif %}
       {%- if stats.due_today %} · <span class="text-warning">{{ stats.due_today }} due today</span>{% endif %}
+      {%- if stats.lanes > 1 and stats.total %} <span class="drag-hint">· drag a note to move it</span>{% endif %}
     </p>
   </div>
 
@@ -47,7 +48,7 @@
 
 <div class="wall" style="--lanes: {{ columns|length }}">
   {% for lane, tasks in columns %}
-  <section class="column" id="lane-{{ lane.id }}" aria-labelledby="lane-title-{{ lane.id }}">
+  <section class="column" id="lane-{{ lane.id }}" data-lane-id="{{ lane.id }}" aria-labelledby="lane-title-{{ lane.id }}">
     <header class="tape">
       <h2 id="lane-title-{{ lane.id }}">{{ lane.name }}</h2>
       <span class="tape__count">{{ tasks|length }}</span>
