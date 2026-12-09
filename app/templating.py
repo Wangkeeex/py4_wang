@@ -5,17 +5,23 @@ from datetime import date, datetime
 from fastapi import Request
 from fastapi.templating import Jinja2Templates
 
+from app.auth import csrf_token
 from app.config import APP_DIR
 from app.models import Priority, Task
 
 
-def _url_helpers(request: Request) -> dict:
-    """Give templates `url(...)`, which builds relative paths.
+def _request_helpers(request: Request) -> dict:
+    """Give every template the helpers it needs.
 
-    Relative paths keep links and styles working when the app runs
-    behind the HTTPS proxy of a hosting service.
+    `url(...)` builds relative paths, which keep links and styles working
+    behind the HTTPS proxy of a hosting service. `current_user` is the
+    signed-in user or None, and `csrf_token` goes into every form.
     """
-    return {"url": request.app.url_path_for}
+    return {
+        "url": request.app.url_path_for,
+        "current_user": getattr(request.state, "user", None),
+        "csrf_token": csrf_token(request),
+    }
 
 
 def format_day(value: date) -> str:
@@ -48,7 +54,7 @@ def due_badge(task: Task) -> dict[str, str] | None:
 
 templates = Jinja2Templates(
     directory=APP_DIR / "templates",
-    context_processors=[_url_helpers],
+    context_processors=[_request_helpers],
 )
 templates.env.globals.update(
     Priority=Priority,

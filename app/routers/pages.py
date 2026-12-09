@@ -17,12 +17,13 @@ from pydantic import ValidationError
 from sqlalchemy.orm import Session
 
 from app import crud
+from app.auth import CurrentUser, check_csrf
 from app.db import get_db
-from app.models import Board, Lane, Priority, Task
+from app.models import Board, Lane, Priority, Task, User
 from app.schemas import BoardIn, LaneIn, LaneUpdate, TaskIn, error_messages
 from app.templating import templates
 
-router = APIRouter(include_in_schema=False)
+router = APIRouter(include_in_schema=False, dependencies=[Depends(check_csrf)])
 
 DbSession = Annotated[Session, Depends(get_db)]
 UNPROCESSABLE = status.HTTP_422_UNPROCESSABLE_CONTENT
@@ -69,22 +70,22 @@ TaskForm = Annotated[dict[str, str], Depends(read_task_form)]
 # Helpers
 
 
-def _board_or_404(db: Session, board_id: int) -> Board:
-    board = crud.get_board(db, board_id)
+def _board_or_404(db: Session, user: User, board_id: int) -> Board:
+    board = crud.get_board(db, user, board_id)
     if board is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Board not found")
     return board
 
 
-def _lane_or_404(db: Session, lane_id: int) -> Lane:
-    lane = crud.get_lane(db, lane_id)
+def _lane_or_404(db: Session, user: User, lane_id: int) -> Lane:
+    lane = crud.get_lane(db, user, lane_id)
     if lane is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Lane not found")
     return lane
 
 
-def _task_or_404(db: Session, task_id: int) -> Task:
-    task = crud.get_task(db, task_id)
+def _task_or_404(db: Session, user: User, task_id: int) -> Task:
+    task = crud.get_task(db, user, task_id)
     if task is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Task not found")
     return task
@@ -111,11 +112,11 @@ def _lane_is_checked(values: dict[str, str]) -> dict:
 
 
 @router.get("/", response_class=HTMLResponse, name="boards")
-def boards(request: Request, db: DbSession):
+def boards(request: Request, db: DbSession, user: CurrentUser):
     today = date.today()
     items = [
         (board, crud.board_stats(db, board, today))
-        for board in crud.list_boards(db)
+        for board in crud.list_boards(db, user)
     ]
     return templates.TemplateResponse(request, "boards.html", {"items": items})
 
@@ -152,12 +153,14 @@ def _render_board_form(
 
 
 @router.get("/boards/new", response_class=HTMLResponse, name="new_board")
-def new_board(request: Request):
+def new_board(request: Request, user: CurrentUser):
     return _render_board_form(request, {"name": "", "description": ""})
 
 
 @router.post("/boards", response_class=HTMLResponse, name="create_board")
-def create_board(request: Request, db: DbSession, values: BoardForm):
+def create_board(
+    request: Request, db: DbSession, user: CurrentUser, values: BoardForm
+):
     try:
         data = BoardIn.model_validate(values)
     except ValidationError as error:
@@ -167,7 +170,7 @@ def create_board(request: Request, db: DbSession, values: BoardForm):
             errors=error_messages(error),
             status_code=UNPROCESSABLE,
         )
-    board = crud.create_board(db, data)
+    board = crud.create_board(db, user, data)
     return _see_other(_board_path(request, board))
 
 
@@ -176,10 +179,11 @@ def board_page(
     request: Request,
     board_id: int,
     db: DbSession,
+    user: CurrentUser,
     q: str = "",
     priority: str = "",
 ):
-    board = _board_or_404(db, board_id)
+    board = _board_or_404(db, user, board_id)
     return _render_board(request, db, board, q, priority)
 
 
@@ -221,8 +225,10 @@ def _render_board(
 @router.get(
     "/boards/{board_id}/edit", response_class=HTMLResponse, name="edit_board"
 )
-def edit_board(request: Request, board_id: int, db: DbSession):
-    board = _board_or_404(db, board_id)
+def edit_board(
+    request: Request, board_id: int, db: DbSession, user: CurrentUser
+):
+    board = _board_or_404(db, user, board_id)
     values = {"name": board.name, "description": board.description}
     return _render_board_form(request, values, board=board, db=db)
 
@@ -233,9 +239,13 @@ def edit_board(request: Request, board_id: int, db: DbSession):
     name="update_board",
 )
 def update_board(
-    request: Request, board_id: int, db: DbSession, values: BoardForm
+    request: Request,
+    board_id: int,
+    db: DbSession,
+    user: CurrentUser,
+    values: BoardForm,
 ):
-    board = _board_or_404(db, board_id)
+    board = _board_or_404(db, user, board_id)
     try:
         data = BoardIn.model_validate(values)
     except ValidationError as error:
@@ -252,8 +262,10 @@ def update_board(
 
 
 @router.post("/boards/{board_id}/delete", name="delete_board")
-def delete_board(request: Request, board_id: int, db: DbSession):
-    crud.delete_board(db, _board_or_404(db, board_id))
+def delete_board(
+    request: Request, board_id: int, db: DbSession, user: CurrentUser
+):
+    crud.delete_board(db, _board_or_404(db, user, board_id))
     return _see_other(request.app.url_path_for("boards"))
 
 
@@ -266,9 +278,13 @@ def delete_board(request: Request, board_id: int, db: DbSession):
     name="create_lane",
 )
 def create_lane(
-    request: Request, board_id: int, db: DbSession, values: LaneForm
+    request: Request,
+    board_id: int,
+    db: DbSession,
+    user: CurrentUser,
+    values: LaneForm,
 ):
-    board = _board_or_404(db, board_id)
+    board = _board_or_404(db, user, board_id)
     try:
         data = LaneIn.model_validate(_lane_is_checked(values))
     except ValidationError as error:
@@ -308,8 +324,10 @@ def _render_lane_form(
 @router.get(
     "/lanes/{lane_id}/edit", response_class=HTMLResponse, name="edit_lane"
 )
-def edit_lane(request: Request, lane_id: int, db: DbSession):
-    lane = _lane_or_404(db, lane_id)
+def edit_lane(
+    request: Request, lane_id: int, db: DbSession, user: CurrentUser
+):
+    lane = _lane_or_404(db, user, lane_id)
     values = {"name": lane.name, "is_done": lane.is_done}
     return _render_lane_form(request, lane, values)
 
@@ -318,9 +336,13 @@ def edit_lane(request: Request, lane_id: int, db: DbSession):
     "/lanes/{lane_id}/edit", response_class=HTMLResponse, name="update_lane"
 )
 def update_lane(
-    request: Request, lane_id: int, db: DbSession, values: LaneForm
+    request: Request,
+    lane_id: int,
+    db: DbSession,
+    user: CurrentUser,
+    values: LaneForm,
 ):
-    lane = _lane_or_404(db, lane_id)
+    lane = _lane_or_404(db, user, lane_id)
     checked = _lane_is_checked(values)
     try:
         data = LaneIn.model_validate(checked)
@@ -341,10 +363,11 @@ def move_lane(
     request: Request,
     lane_id: int,
     db: DbSession,
+    user: CurrentUser,
     direction: Annotated[str, Form()] = "",
 ):
     """Move a lane one place to the left or to the right."""
-    lane = _lane_or_404(db, lane_id)
+    lane = _lane_or_404(db, user, lane_id)
     steps = {"left": -1, "right": 1}
     if direction not in steps:
         raise HTTPException(UNPROCESSABLE, "Unknown direction")
@@ -355,8 +378,10 @@ def move_lane(
 
 
 @router.post("/lanes/{lane_id}/delete", name="delete_lane")
-def delete_lane(request: Request, lane_id: int, db: DbSession):
-    lane = _lane_or_404(db, lane_id)
+def delete_lane(
+    request: Request, lane_id: int, db: DbSession, user: CurrentUser
+):
+    lane = _lane_or_404(db, user, lane_id)
     board = lane.board
     crud.delete_lane(db, lane)
     return _see_other(_board_path(request, board))
@@ -417,9 +442,10 @@ def new_task(
     request: Request,
     board_id: int,
     db: DbSession,
+    user: CurrentUser,
     lane: Annotated[int | None, Query()] = None,
 ):
-    board = _board_or_404(db, board_id)
+    board = _board_or_404(db, user, board_id)
     if not board.lanes:
         return _see_other(_board_path(request, board, "add-lane"))
     lane_ids = [item.id for item in board.lanes]
@@ -439,9 +465,13 @@ def new_task(
     name="create_task",
 )
 def create_task(
-    request: Request, board_id: int, db: DbSession, values: TaskForm
+    request: Request,
+    board_id: int,
+    db: DbSession,
+    user: CurrentUser,
+    values: TaskForm,
 ):
-    board = _board_or_404(db, board_id)
+    board = _board_or_404(db, user, board_id)
     data, errors = _validate_task(board, values)
     if data is None:
         return _render_task_form(
@@ -454,8 +484,10 @@ def create_task(
 @router.get(
     "/tasks/{task_id}", response_class=HTMLResponse, name="task_detail"
 )
-def task_detail(request: Request, task_id: int, db: DbSession):
-    task = _task_or_404(db, task_id)
+def task_detail(
+    request: Request, task_id: int, db: DbSession, user: CurrentUser
+):
+    task = _task_or_404(db, user, task_id)
     return templates.TemplateResponse(
         request, "task_detail.html", {"task": task, "board": task.lane.board}
     )
@@ -464,8 +496,10 @@ def task_detail(request: Request, task_id: int, db: DbSession):
 @router.get(
     "/tasks/{task_id}/edit", response_class=HTMLResponse, name="edit_task"
 )
-def edit_task(request: Request, task_id: int, db: DbSession):
-    task = _task_or_404(db, task_id)
+def edit_task(
+    request: Request, task_id: int, db: DbSession, user: CurrentUser
+):
+    task = _task_or_404(db, user, task_id)
     values = {
         "title": task.title,
         "description": task.description,
@@ -480,9 +514,13 @@ def edit_task(request: Request, task_id: int, db: DbSession):
     "/tasks/{task_id}/edit", response_class=HTMLResponse, name="update_task"
 )
 def update_task(
-    request: Request, task_id: int, db: DbSession, values: TaskForm
+    request: Request,
+    task_id: int,
+    db: DbSession,
+    user: CurrentUser,
+    values: TaskForm,
 ):
-    task = _task_or_404(db, task_id)
+    task = _task_or_404(db, user, task_id)
     board = task.lane.board
     data, errors = _validate_task(board, values)
     if data is None:
@@ -503,11 +541,12 @@ def move_task(
     request: Request,
     task_id: int,
     db: DbSession,
+    user: CurrentUser,
     lane_id: Annotated[str, Form()] = "",
     back: Annotated[str, Form()] = "board",
 ):
     """Move a task to another lane; `back` says which page to return to."""
-    task = _task_or_404(db, task_id)
+    task = _task_or_404(db, user, task_id)
     board = task.lane.board
     target = next(
         (lane for lane in board.lanes if str(lane.id) == lane_id), None
@@ -521,8 +560,10 @@ def move_task(
 
 
 @router.post("/tasks/{task_id}/delete", name="delete_task")
-def delete_task(request: Request, task_id: int, db: DbSession):
-    task = _task_or_404(db, task_id)
+def delete_task(
+    request: Request, task_id: int, db: DbSession, user: CurrentUser
+):
+    task = _task_or_404(db, user, task_id)
     board = task.lane.board
     crud.delete_task(db, task)
     return _see_other(_board_path(request, board))

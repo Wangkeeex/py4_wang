@@ -1,4 +1,8 @@
-"""Database tables: a board has lanes, a lane has tasks."""
+"""Database tables.
+
+A user owns boards, a board has lanes, a lane has tasks. A user also has
+API tokens. Every link is one to many and deletes cascade downwards.
+"""
 
 from datetime import UTC, date, datetime
 from enum import StrEnum
@@ -18,6 +22,11 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db import Base
 
+USERNAME_MIN_LENGTH = 3
+USERNAME_MAX_LENGTH = 30
+PASSWORD_MIN_LENGTH = 8
+PASSWORD_MAX_LENGTH = 128
+TOKEN_NAME_MAX_LENGTH = 40
 BOARD_NAME_MAX_LENGTH = 80
 BOARD_DESCRIPTION_MAX_LENGTH = 500
 LANE_NAME_MAX_LENGTH = 40
@@ -46,10 +55,61 @@ class Priority(StrEnum):
         return list(Priority).index(self)
 
 
+class User(Base):
+    __tablename__ = "users"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    username: Mapped[str] = mapped_column(
+        String(USERNAME_MAX_LENGTH), unique=True, index=True
+    )
+    password_hash: Mapped[str] = mapped_column(String(255))
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utcnow
+    )
+
+    boards: Mapped[list["Board"]] = relationship(
+        back_populates="owner",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+        order_by="Board.id",
+    )
+    tokens: Mapped[list["ApiToken"]] = relationship(
+        back_populates="user",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+        order_by="ApiToken.id",
+    )
+
+
+class ApiToken(Base):
+    """A personal token for the API. Only a hash of the token is stored."""
+
+    __tablename__ = "api_tokens"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), index=True
+    )
+    name: Mapped[str] = mapped_column(String(TOKEN_NAME_MAX_LENGTH))
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True)
+    hint: Mapped[str] = mapped_column(String(8))
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utcnow
+    )
+    last_used_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), default=None
+    )
+
+    user: Mapped[User] = relationship(back_populates="tokens")
+
+
 class Board(Base):
     __tablename__ = "boards"
 
     id: Mapped[int] = mapped_column(primary_key=True)
+    owner_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), index=True
+    )
     name: Mapped[str] = mapped_column(String(BOARD_NAME_MAX_LENGTH))
     description: Mapped[str] = mapped_column(Text, default="")
     created_at: Mapped[datetime] = mapped_column(
@@ -62,6 +122,7 @@ class Board(Base):
         passive_deletes=True,
         order_by="Lane.position, Lane.id",
     )
+    owner: Mapped[User] = relationship(back_populates="boards")
 
     @property
     def task_count(self) -> int:

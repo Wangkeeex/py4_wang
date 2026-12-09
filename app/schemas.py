@@ -15,13 +15,56 @@ from app.models import (
     BOARD_NAME_MAX_LENGTH,
     DESCRIPTION_MAX_LENGTH,
     LANE_NAME_MAX_LENGTH,
+    PASSWORD_MAX_LENGTH,
+    PASSWORD_MIN_LENGTH,
     TITLE_MAX_LENGTH,
+    USERNAME_MAX_LENGTH,
+    USERNAME_MIN_LENGTH,
     Priority,
 )
 
 
 def _blank_date_is_none(value: object) -> object:
     return None if value == "" else value
+
+
+# Accounts
+
+
+class UserIn(BaseModel):
+    """A new account: letters, digits, dots, dashes and underscores."""
+
+    model_config = ConfigDict(
+        json_schema_extra={
+            "examples": [{"username": "student", "password": "a long pass"}]
+        },
+    )
+
+    username: str = Field(
+        min_length=USERNAME_MIN_LENGTH,
+        max_length=USERNAME_MAX_LENGTH,
+        pattern=r"^[A-Za-z0-9_.-]+$",
+    )
+    password: str = Field(
+        min_length=PASSWORD_MIN_LENGTH, max_length=PASSWORD_MAX_LENGTH
+    )
+
+    _strip_name = field_validator("username", mode="before")(
+        lambda value: value.strip() if isinstance(value, str) else value
+    )
+
+
+class UserOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    username: str
+    created_at: datetime
+
+
+class TokenOut(BaseModel):
+    access_token: str
+    token_type: str = "bearer"
 
 
 # Data a user sends. Fields left out of an update keep their old value;
@@ -186,6 +229,9 @@ _MESSAGES = {
     "date_from_datetime_parsing": "Enter a valid date.",
     "date_parsing": "Enter a valid date.",
     "date_type": "Enter a valid date.",
+    "string_pattern_mismatch": (
+        "Use only letters, digits, dots, dashes and underscores."
+    ),
 }
 
 
@@ -194,8 +240,15 @@ def error_messages(error: ValidationError) -> dict[str, str]:
     messages: dict[str, str] = {}
     for item in error.errors():
         field = str(item["loc"][0]) if item["loc"] else "form"
-        if item["type"] == "string_too_long":
+        if item.get("input") == "":
+            text = "This field is required."
+        elif item["type"] == "string_too_long":
             text = f"Use at most {item['ctx']['max_length']} characters."
+        elif (
+            item["type"] == "string_too_short"
+            and item["ctx"].get("min_length", 1) > 1
+        ):
+            text = f"Use at least {item['ctx']['min_length']} characters."
         else:
             text = _MESSAGES.get(item["type"], item["msg"])
         messages.setdefault(field, text)

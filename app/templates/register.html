@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+
+{% block title %}Create account{% endblock %}
+
+{% block content %}
+<div class="auth">
+  <section class="note note--low auth__note">
+    <h1 class="auth__title">Create account</h1>
+    <p class="auth__lead">Your boards are private: nobody else can see them.</p>
+
+    {% if errors %}
+    <p class="alert" role="alert">
+      <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 4.75v3.75" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="8" cy="11" r=".9" fill="currentColor"/></svg>
+      {{ errors.username if errors.username == "This name is taken. Choose another one." else "Please correct the highlighted fields." }}
+    </p>
+    {% endif %}
+
+    <form class="form" method="post" action="{{ url('register_submit') }}" novalidate>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <div class="field{% if errors.username %} field--error{% endif %}">
+        <label for="username">Name <span class="optional">3–30 letters, digits, . - _</span></label>
+        <input class="input" id="username" name="username" type="text" value="{{ values.username }}"
+               maxlength="30" autocomplete="username" autocapitalize="none" spellcheck="false" autofocus
+               {% if errors.username %}aria-invalid="true" aria-describedby="username-error"{% endif %}>
+        {% if errors.username %}<p class="field__error" id="username-error">{{ errors.username }}</p>{% endif %}
+      </div>
+      <div class="field{% if errors.password %} field--error{% endif %}">
+        <label for="password">Password <span class="optional">at least 8 characters</span></label>
+        <input class="input" id="password" name="password" type="password" maxlength="128"
+               autocomplete="new-password"
+               {% if errors.password %}aria-invalid="true" aria-describedby="password-error"{% endif %}>
+        {% if errors.password %}<p class="field__error" id="password-error">{{ errors.password }}</p>{% endif %}
+      </div>
+      <div class="field{% if errors.confirm %} field--error{% endif %}">
+        <label for="confirm">Repeat the password</label>
+        <input class="input" id="confirm" name="confirm" type="password" maxlength="128"
+               autocomplete="new-password"
+               {% if errors.confirm %}aria-invalid="true" aria-describedby="confirm-error"{% endif %}>
+        {% if errors.confirm %}<p class="field__error" id="confirm-error">{{ errors.confirm }}</p>{% endif %}
+      </div>
+      <label class="check">
+        <input type="checkbox" name="demo"{% if values.demo %} checked{% endif %}>
+        Start with two example boards
+      </label>
+      <button class="btn btn--primary auth__submit" type="submit">Create account</button>
+    </form>
+  </section>
+
+  <p class="auth__switch">Already have an account? <a href="{{ url('login') }}">Log in</a></p>
+  <p class="auth__notice">This is a course project: do not use a password you use anywhere else.</p>
+</div>
+{% endblock %}

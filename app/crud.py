@@ -1,4 +1,8 @@
-"""Database operations for boards, lanes and tasks."""
+"""Database operations for users, boards, lanes and tasks.
+
+Every lookup of a board, lane or task takes the signed-in user and finds
+only that user's records: another user's record is "not found".
+"""
 
 from collections.abc import Iterable
 from datetime import date
@@ -6,27 +10,73 @@ from datetime import date
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
-from app.models import DEFAULT_LANES, Board, Lane, Priority, Task
+from app.auth import hash_password
+from app.models import (
+    DEFAULT_LANES,
+    ApiToken,
+    Board,
+    Lane,
+    Priority,
+    Task,
+    User,
+)
 from app.schemas import BoardIn, BoardUpdate, LaneIn, LaneUpdate, TaskIn
+
+# Users
+
+
+def create_user(db: Session, username: str, password: str) -> User:
+    user = User(username=username, password_hash=hash_password(password))
+    db.add(user)
+    db.commit()
+    return user
+
+
+def change_password(db: Session, user: User, password: str) -> None:
+    user.password_hash = hash_password(password)
+    db.commit()
+
+
+def delete_user(db: Session, user: User) -> None:
+    """Delete a user with all their boards, lanes, tasks and tokens."""
+    db.delete(user)
+    db.commit()
+
+
+def delete_token(db: Session, user: User, token_id: int) -> bool:
+    token = db.get(ApiToken, token_id)
+    if token is None or token.user_id != user.id:
+        return False
+    db.delete(token)
+    db.commit()
+    return True
+
 
 # Boards
 
 
-def list_boards(db: Session) -> list[Board]:
-    return list(db.scalars(select(Board).order_by(Board.id)))
+def list_boards(db: Session, user: User) -> list[Board]:
+    return list(
+        db.scalars(
+            select(Board).where(Board.owner_id == user.id).order_by(Board.id)
+        )
+    )
 
 
 def count_boards(db: Session) -> int:
     return db.scalar(select(func.count()).select_from(Board)) or 0
 
 
-def get_board(db: Session, board_id: int) -> Board | None:
-    return db.get(Board, board_id)
+def get_board(db: Session, user: User, board_id: int) -> Board | None:
+    board = db.get(Board, board_id)
+    return board if board is not None and board.owner_id == user.id else None
 
 
-def create_board(db: Session, data: BoardIn, with_lanes: bool = True) -> Board:
+def create_board(
+    db: Session, user: User, data: BoardIn, with_lanes: bool = True
+) -> Board:
     """Create a board; by default it starts with To do, In progress, Done."""
-    board = Board(**data.model_dump())
+    board = Board(**data.model_dump(), owner=user)
     if with_lanes:
         board.lanes = [
             Lane(name=name, position=index, is_done=is_done)
@@ -53,8 +103,11 @@ def delete_board(db: Session, board: Board) -> None:
 # Lanes
 
 
-def get_lane(db: Session, lane_id: int) -> Lane | None:
-    return db.get(Lane, lane_id)
+def get_lane(db: Session, user: User, lane_id: int) -> Lane | None:
+    lane = db.get(Lane, lane_id)
+    if lane is None or lane.board.owner_id != user.id:
+        return None
+    return lane
 
 
 def _renumber(lanes: list[Lane]) -> None:
@@ -142,8 +195,11 @@ def board_stats(db: Session, board: Board, today: date) -> dict:
     }
 
 
-def get_task(db: Session, task_id: int) -> Task | None:
-    return db.get(Task, task_id)
+def get_task(db: Session, user: User, task_id: int) -> Task | None:
+    task = db.get(Task, task_id)
+    if task is None or task.lane.board.owner_id != user.id:
+        return None
+    return task
 
 
 def create_task(db: Session, data: TaskIn) -> Task:

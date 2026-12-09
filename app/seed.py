@@ -1,11 +1,10 @@
-"""Demo boards added when the database is empty."""
+"""Demo boards a new user can start with."""
 
 from datetime import date, timedelta
 
 from sqlalchemy.orm import Session
 
-from app.crud import count_boards
-from app.models import Board, Lane, Priority, Task
+from app.models import Board, Lane, Priority, Task, User
 
 # Each board: name, description, lanes (name, is done), and tasks
 # (title, description, lane number, priority, due date in days from today).
@@ -99,10 +98,8 @@ _DEMO_BOARDS = [
 ]
 
 
-def seed_demo_boards(db: Session) -> int:
-    """Add the demo boards to an empty database; return how many."""
-    if count_boards(db):
-        return 0
+def seed_demo_boards(db: Session, user: User) -> int:
+    """Give a new user the demo boards; return how many were added."""
     today = date.today()
     for name, description, lane_specs, task_specs in _DEMO_BOARDS:
         lanes = [
@@ -119,6 +116,8 @@ def seed_demo_boards(db: Session) -> int:
                     due_date=due,
                 )
             )
-        db.add(Board(name=name, description=description, lanes=lanes))
+        db.add(
+            Board(name=name, description=description, lanes=lanes, owner=user)
+        )
     db.commit()
     return len(_DEMO_BOARDS)

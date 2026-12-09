@@ -1,17 +1,24 @@
 """Error responses: JSON under /api, pages everywhere else."""
 
+from urllib.parse import urlencode
+
 from fastapi import FastAPI, Request, status
 from fastapi.exception_handlers import (
     http_exception_handler,
     request_validation_exception_handler,
 )
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, RedirectResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from app.auth import LoginRequiredError
 from app.templating import templates
 
 _PAGES = {
+    status.HTTP_403_FORBIDDEN: (
+        "The form has expired",
+        "Open the page again and repeat what you were doing.",
+    ),
     status.HTTP_404_NOT_FOUND: (
         "Page not found",
         "The page, board or task you are looking for does not exist. "
@@ -44,6 +51,14 @@ def error_page(request: Request, status_code: int) -> HTMLResponse:
 
 
 def register_error_handlers(app: FastAPI) -> None:
+    @app.exception_handler(LoginRequiredError)
+    async def login_required(request: Request, _exc: LoginRequiredError):
+        """Pages need a signed-in user: send others to the login page."""
+        target = request.app.url_path_for("login")
+        if request.method == "GET":
+            target += "?" + urlencode({"next": request.url.path})
+        return RedirectResponse(target, status_code=status.HTTP_303_SEE_OTHER)
+
     @app.exception_handler(StarletteHTTPException)
     async def http_error(request: Request, exc: StarletteHTTPException):
         if _is_api(request):

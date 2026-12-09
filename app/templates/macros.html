@@ -38,6 +38,7 @@
 
 {% macro move_button(task, target, path) %}
 <form method="post" action="{{ url('move_task', task_id=task.id) }}">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
   <input type="hidden" name="lane_id" value="{{ target.id }}">
   <button class="icon-btn" type="submit" title="Move to {{ target.name }}" aria-label="Move “{{ task.title }}” to {{ target.name }}">
     <svg viewBox="0 0 16 16" aria-hidden="true"><path d="{{ path }}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>

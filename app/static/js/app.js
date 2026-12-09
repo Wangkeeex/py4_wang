@@ -66,9 +66,23 @@ document.addEventListener("drop", (event) => {
   lane.type = "hidden";
   lane.name = "lane_id";
   lane.value = column.dataset.laneId;
-  form.append(lane);
+  const csrf = document.createElement("input");
+  csrf.type = "hidden";
+  csrf.name = "csrf_token";
+  csrf.value = document.querySelector('meta[name="csrf-token"]').content;
+  form.append(lane, csrf);
   document.body.append(form);
   form.submit();
+});
+
+document.addEventListener("click", async (event) => {
+  const button = event.target.closest("[data-copy]");
+  if (!button) {
+    return;
+  }
+  const text = document.querySelector(button.dataset.copy).textContent;
+  await navigator.clipboard.writeText(text.trim());
+  button.textContent = "Copied";
 });
 
 document.addEventListener("keydown", (event) => {

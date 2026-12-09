@@ -78,6 +78,7 @@
 
   <section class="column column--add" id="add-lane" aria-labelledby="add-lane-title">
     <form class="add-lane{% if lane_errors %} has-error{% endif %}" method="post" action="{{ url('create_lane', board_id=board.id) }}">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
       <h2 id="add-lane-title">Add a lane</h2>
       <label class="visually-hidden" for="lane-name">Lane name</label>
       <input class="input" id="lane-name" name="name" type="text" value="{{ lane_values.name }}" maxlength="40"

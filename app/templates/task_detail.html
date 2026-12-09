@@ -18,6 +18,7 @@
   <div class="detail-head__actions">
     <form method="post" action="{{ url('delete_task', task_id=task.id) }}"
           data-confirm="Delete “{{ task.title }}”? This cannot be undone.">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
       <button class="btn btn--danger" type="submit">Delete</button>
     </form>
     <a class="btn btn--primary" href="{{ url('edit_task', task_id=task.id) }}">
@@ -69,6 +70,7 @@
     </dl>
 
     <form class="move" method="post" action="{{ url('move_task', task_id=task.id) }}">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
       <input type="hidden" name="back" value="task">
       <label for="move-lane">Move to lane</label>
       <div class="move__row">

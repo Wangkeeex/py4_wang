@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+{% from "macros.html" import chevron_icon with context %}
+
+{% block title %}Your account{% endblock %}
+
+{% block content %}
+<div class="narrow">
+  <nav class="crumbs" aria-label="Breadcrumb">
+    <a href="{{ url('boards') }}">All boards</a>
+    {{ chevron_icon() }}
+    <span aria-current="page">Your account</span>
+  </nav>
+
+  <header class="account-head">
+    <span class="account-head__avatar" aria-hidden="true">{{ user.username[:1]|upper }}</span>
+    <div>
+      <h1>{{ user.username }}</h1>
+      <p>Member since {{ user.created_at|moment }} · {{ board_count }} board{{ "" if board_count == 1 else "s" }}</p>
+    </div>
+  </header>
+
+  {% if notice %}
+  <p class="notice" role="status">{{ notice }}</p>
+  {% endif %}
+
+  <section class="panel account-section" aria-labelledby="password-title">
+    <h2 id="password-title" class="panel__title">Change password</h2>
+    <form class="form" method="post" action="{{ url('change_password') }}" novalidate>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <div class="field{% if errors.current %} field--error{% endif %}">
+        <label for="current">Current password</label>
+        <input class="input" id="current" name="current" type="password" autocomplete="current-password"
+               {% if errors.current %}aria-invalid="true" aria-describedby="current-error"{% endif %}>
+        {% if errors.current %}<p class="field__error" id="current-error">{{ errors.current }}</p>{% endif %}
+      </div>
+      <div class="field-row">
+        <div class="field{% if errors.password %} field--error{% endif %}">
+          <label for="new-password">New password</label>
+          <input class="input" id="new-password" name="password" type="password" maxlength="128" autocomplete="new-password"
+                 {% if errors.password %}aria-invalid="true" aria-describedby="password-error"{% endif %}>
+          {% if errors.password %}<p class="field__error" id="password-error">{{ errors.password }}</p>{% endif %}
+        </div>
+        <div class="field{% if errors.confirm %} field--error{% endif %}">
+          <label for="confirm">Repeat it</label>
+          <input class="input" id="confirm" name="confirm" type="password" maxlength="128" autocomplete="new-password"
+                 {% if errors.confirm %}aria-invalid="true" aria-describedby="confirm-error"{% endif %}>
+          {% if errors.confirm %}<p class="field__error" id="confirm-error">{{ errors.confirm }}</p>{% endif %}
+        </div>
+      </div>
+      <div class="form__actions form__actions--plain">
+        <button class="btn btn--primary" type="submit">Change password</button>
+      </div>
+    </form>
+  </section>
+
+  <section class="panel account-section" id="tokens" aria-labelledby="tokens-title">
+    <h2 id="tokens-title" class="panel__title">API tokens</h2>
+    <p class="account-section__text">A token lets a script use the <a href="{{ url('swagger_ui_html') }}">JSON API</a> as you: send it as <code>Authorization: Bearer &lt;token&gt;</code>. Only a hash is stored, so the token is shown once.</p>
+
+    {% if new_token %}
+    <div class="token-new" role="status">
+      <p><strong>Your new token.</strong> Copy it now: it will not be shown again.</p>
+      <div class="token-new__row">
+        <code id="new-token">{{ new_token }}</code>
+        <button class="btn" type="button" data-copy="#new-token">Copy</button>
+      </div>
+    </div>
+    {% endif %}
+
+    {% if user.tokens %}
+    <ul class="tokens">
+      {% for token in user.tokens %}
+      <li>
+        <div>
+          <strong>{{ token.name }}</strong>
+          <span class="tokens__meta">ends in …{{ token.hint }} · made {{ token.created_at|moment }} · {{ "last used " ~ (token.last_used_at|moment) if token.last_used_at else "never used" }}</span>
+        </div>
+        <form method="post" action="{{ url('delete_token', token_id=token.id) }}"
+              data-confirm="Revoke the token “{{ token.name }}”? Scripts that use it will stop working.">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <button class="btn btn--danger" type="submit">Revoke</button>
+        </form>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p class="account-section__empty">No tokens yet.</p>
+    {% endif %}
+
+    <form class="token-form{% if errors.token_name %} field--error{% endif %}" method="post" action="{{ url('create_token') }}" novalidate>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <label for="token-name">Name of a new token</label>
+      <div class="token-form__row">
+        <input class="input" id="token-name" name="name" type="text" maxlength="{{ token_name_max }}" placeholder="e.g. My laptop script"
+               {% if errors.token_name %}aria-invalid="true" aria-describedby="token-error"{% endif %}>
+        <button class="btn" type="submit">Make token</button>
+      </div>
+      {% if errors.token_name %}<p class="field__error" id="token-error">{{ errors.token_name }}</p>{% endif %}
+    </form>
+  </section>
+
+  <section class="panel account-section danger-panel" aria-labelledby="delete-title">
+    <h2 id="delete-title" class="panel__title">Delete account</h2>
+    <p class="account-section__text">Deletes your account with all {{ board_count }} boards, their lanes and tasks, and your tokens. This cannot be undone.</p>
+    <form class="token-form{% if errors.delete %} field--error{% endif %}" method="post" action="{{ url('delete_account') }}"
+          data-confirm="Delete your account and everything in it? This cannot be undone." novalidate>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <label for="delete-password">Your password, to confirm</label>
+      <div class="token-form__row">
+        <input class="input" id="delete-password" name="password" type="password" autocomplete="current-password"
+               {% if errors.delete %}aria-invalid="true" aria-describedby="delete-error"{% endif %}>
+        <button class="btn btn--danger" type="submit">Delete account</button>
+      </div>
+      {% if errors.delete %}<p class="field__error" id="delete-error">{{ errors.delete }}</p>{% endif %}
+    </form>
+  </section>
+</div>
+{% endblock %}

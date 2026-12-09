@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+
+{% block title %}Log in{% endblock %}
+
+{% block content %}
+<div class="auth">
+  <section class="note note--medium auth__note">
+    <h1 class="auth__title">Log in</h1>
+    <p class="auth__lead">Your boards are waiting on the wall.</p>
+
+    {% if error %}
+    <p class="alert" role="alert">
+      <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 4.75v3.75" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="8" cy="11" r=".9" fill="currentColor"/></svg>
+      {{ error }}
+    </p>
+    {% endif %}
+
+    <form class="form" method="post" action="{{ url('login_submit') }}" novalidate>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <input type="hidden" name="next" value="{{ values.next }}">
+      <div class="field">
+        <label for="username">Name</label>
+        <input class="input" id="username" name="username" type="text" value="{{ values.username }}"
+               autocomplete="username" autocapitalize="none" spellcheck="false" autofocus required>
+      </div>
+      <div class="field">
+        <label for="password">Password</label>
+        <input class="input" id="password" name="password" type="password"
+               autocomplete="current-password" required>
+      </div>
+      <button class="btn btn--primary auth__submit" type="submit">Log in</button>
+    </form>
+  </section>
+
+  <p class="auth__switch">New here? <a href="{{ url('register') }}">Create an account</a></p>
+</div>
+{% endblock %}

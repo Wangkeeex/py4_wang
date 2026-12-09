@@ -21,6 +21,7 @@
     {% endif %}
 
     <form class="form" method="post" action="{{ url('update_lane', lane_id=lane.id) }}" novalidate>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
       <div class="field{% if errors.name %} field--error{% endif %}">
         <label for="name">Name</label>
         <input class="input" id="name" name="name" type="text" value="{{ values.name }}"
@@ -42,7 +43,8 @@
     </form>
 
     <form id="delete-form" method="post" action="{{ url('delete_lane', lane_id=lane.id) }}"
-          data-confirm="Delete the lane “{{ lane.name }}” with its {{ task_count }} tasks? This cannot be undone."></form>
+          data-confirm="Delete the lane “{{ lane.name }}” with its {{ task_count }} tasks? This cannot be undone.">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}"></form>
   </section>
 
   <section class="panel lane-order" aria-labelledby="order-title">
@@ -50,10 +52,12 @@
     <p class="lane-order__text">Lane {{ board.lanes.index(lane) + 1 }} of {{ board.lanes|length }}</p>
     <div class="lane-order__buttons">
       <form method="post" action="{{ url('move_lane', lane_id=lane.id) }}">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
         <input type="hidden" name="direction" value="left">
         <button class="btn" type="submit"{% if not lane.previous %} disabled{% endif %}>Move left</button>
       </form>
       <form method="post" action="{{ url('move_lane', lane_id=lane.id) }}">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
         <input type="hidden" name="direction" value="right">
         <button class="btn" type="submit"{% if not lane.next %} disabled{% endif %}>Move right</button>
       </form>
