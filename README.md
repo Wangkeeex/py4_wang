@@ -4,7 +4,7 @@
 **Author:** Wang Kexin
 **Instructor:** Kiryl Atrokhau
 **Topic:** Kanban board
-**Level:** good
+**Level:** excellent
 
 **Application:** https://py4-wang.onrender.com
 **Repository:** https://github.com/Wangkeeex/py4_wang
@@ -13,7 +13,7 @@
 
 Satisfactory level:
 
-- The project is split into modules: `main.py` (application), `db.py` (SQLite connection), `models.py` (tables), `crud.py` (queries), `schemas.py` (validation), `routers/pages.py` (pages), `routers/api.py` (JSON API), `errors.py` (error responses)
+- The project is split into modules: `main.py` (application), `db.py` (SQLite connection), `models.py` (tables), `auth.py` (passwords and sign-in), `crud.py` (queries), `schemas.py` (validation), `routers/` (pages, account pages, JSON API, API docs), `errors.py` (error responses)
 - Add, edit and delete a task; deleting asks for confirmation
 - Move a task by dragging its note to another lane, with the arrow buttons on the note (keyboard and phones), or to any lane from its page
 - A page for each task with all its fields
@@ -21,7 +21,7 @@ Satisfactory level:
 - Form validation: errors are shown next to the fields, the response status is 422
 - Pages are built from Jinja2 templates; styles and scripts are in `app/static`; light and dark theme; works on phones
 - Data is stored in SQLite (`kanban.db`) and is kept after a restart
-- Tables are created at startup; demo data is added when the database is empty
+- Tables are created at startup; a new account can start with two demo boards
 
 Good level:
 
@@ -38,6 +38,38 @@ Good level:
 - Git history with meaningful commits; `.gitignore` keeps out `.venv`, `.env` and `*.db`
 - Deployed on Render (free plan), with a health check at `/api/health`, see "Deployment"
 - Code style is checked with ruff (PEP 8, lines up to 79 characters)
+
+Excellent level:
+
+- Register, log in and log out. Errors are shown on the page: the name is taken, wrong name or password, passwords do not match, too short
+- Passwords are stored only as Argon2 hashes (`pwdlib`), each with its own salt; a wrong name and a wrong password give the same message and take the same time
+- Every page needs a signed-in user; without one the login page opens and, after logging in, the requested page follows
+- A **user** owns boards (one to many, `ON DELETE CASCADE`). Each user sees and changes only their own boards, lanes and tasks: another user's record answers 404 on the pages and in the API, and a task cannot be put into another user's lane (422)
+- The API answers 401 without a signed-in user (see "Authentication" below); `/api/health`, `/api/users` and `/api/token` are open
+- Account page: change the password, make and revoke API tokens, delete the account with all its data
+- `pytest` runs 42 tests on a temporary database (the working `kanban.db` is never opened). They check creating, getting, editing and deleting records, 404 and 422, access without logging in (pages and API), another user's records, registration with a taken name, and more
+
+Beyond the level:
+
+- Personal API tokens: made on the account page or at `/api/token`, shown once, stored only as SHA-256 hashes, can be revoked; `/docs` signs in through its **Authorize** button
+- Every site form carries a CSRF token from the session, so another site cannot send forms in the user's name; the session cookie is `HttpOnly`, `SameSite=Lax`, and `Secure` on Render
+- Five wrong passwords in a row lock the name for five minutes (429)
+- Registration through the API (`POST /api/users`, 409 if the name is taken)
+- GitHub Actions run ruff and the tests on every push (`.github/workflows/ci.yml`)
+
+## Authentication
+
+- **Site:** a signed session cookie (`kanban_session`, Starlette `SessionMiddleware`, signed with `SECRET_KEY`). It holds only the user id and the CSRF token and lasts 14 days. Logging out clears it.
+- **API, way 1:** the same session. When you are logged in on the site, `/api/...` and the **Execute** buttons in `/docs` work at once.
+- **API, way 2:** a personal token in the header `Authorization: Bearer <token>`. Get one on the account page, or from the API:
+
+```bash
+curl -X POST https://py4-wang.onrender.com/api/token -d "username=student&password=your-password"
+# {"access_token": "kb_...", "token_type": "bearer"}
+curl https://py4-wang.onrender.com/api/boards -H "Authorization: Bearer kb_..."
+```
+
+Without a session or a valid token every other `/api` request answers `401` with `WWW-Authenticate: Bearer`.
 
 ## Running on your computer
 
@@ -66,37 +98,58 @@ uvicorn app.main:app --reload
 
 Then open http://127.0.0.1:8000 for the site and http://127.0.0.1:8000/docs for the API.
 
-The database file `kanban.db` is created in the project folder on the first start. Delete it to start again with the demo data. A `kanban.db` left over from the satisfactory level has the old one-table structure: delete it before the first start. To use another file, set the `DATABASE_URL` environment variable, for example `sqlite:///./other.db`.
+Open the site, press **Create account** and keep "Start with two example boards" ticked.
 
-Style check (optional):
+The database file `kanban.db` is created in the project folder on the first start. A `kanban.db` left over from an earlier level has an older structure: delete it before the first start (no migrations are used).
+
+Environment variables (all optional on your computer):
+
+| Variable | What it does | Default |
+|---|---|---|
+| `SECRET_KEY` | Signs the session cookie. Set any long random text to stay logged in across restarts | a new random key at every start |
+| `DATABASE_URL` | SQLite database to use | `sqlite:///kanban.db` in the project folder |
+| `SECURE_COOKIES` | `1` sends the session cookie over HTTPS only | `1` on Render, otherwise off |
+
+For example, in PowerShell: `$env:SECRET_KEY = "some-long-random-text"` before starting uvicorn.
+
+Tests and style check:
 
 ```bash
 pip install -r requirements-dev.txt
+pytest
 ruff check .
 ruff format --check .
 ```
+
+`pytest` runs from the project root on its own temporary database; it does not open `kanban.db`.
 
 ## Project structure
 
 ```
 py4_wang/
 ├── app/
-│   ├── main.py            application, startup: tables and demo data
-│   ├── config.py          paths and settings from environment variables
+│   ├── main.py            application, sessions, startup: tables
+│   ├── config.py          settings from environment variables
 │   ├── db.py              connection to SQLite, foreign keys on
-│   ├── models.py          Board, Lane and Task tables
+│   ├── models.py          User, ApiToken, Board, Lane and Task tables
+│   ├── auth.py            passwords, sessions, tokens, CSRF, login limit
 │   ├── schemas.py         validation of form and API data
-│   ├── crud.py            database queries
-│   ├── seed.py            demo boards
+│   ├── crud.py            database queries, always for one user
+│   ├── seed.py            demo boards for a new account
 │   ├── templating.py      Jinja2 setup and template helpers
-│   ├── errors.py          JSON errors for /api, error pages for the site
-│   ├── routers/pages.py   HTML pages
+│   ├── errors.py          JSON errors for /api, pages and login redirect
+│   ├── routers/pages.py   board, lane and task pages
+│   ├── routers/account.py register, log in, log out, account page
 │   ├── routers/api.py     JSON API
+│   ├── routers/docs.py    /docs page with a way back to the site
 │   ├── templates/         Jinja2 templates
 │   └── static/            CSS, JavaScript, icon, fonts (see fonts/README.md)
+├── tests/                 pytest tests on a temporary database
+├── .github/workflows/     ruff and pytest on every push
 ├── render.yaml            Render service settings
 ├── requirements.txt
-├── requirements-dev.txt   ruff for the style check
+├── requirements-dev.txt   ruff, pytest and httpx for checks and tests
+├── pytest.ini
 ├── ruff.toml
 ├── PRODUCT.md             who the app is for and what it must do
 ├── DESIGN.md              visual design system ("Sticky-note wall")
@@ -107,7 +160,10 @@ py4_wang/
 
 | Method | Address | What it does | Codes |
 |---|---|---|---|
-| GET | `/api/boards` | All boards | 200 |
+| POST | `/api/users` | Create an account | 201, 409, 422 |
+| POST | `/api/token` | Log in with name and password (form fields), get a token | 200, 401, 429 |
+| GET | `/api/me` | The signed-in user | 200, 401 |
+| GET | `/api/boards` | Your boards | 200 |
 | POST | `/api/boards` | Create a board (with To do, In progress, Done lanes unless `?with_lanes=false`) | 201, 422 |
 | GET | `/api/boards/{id}` | A board with its lanes | 200, 404 |
 | PATCH | `/api/boards/{id}` | Change name or description | 200, 404, 422 |
@@ -126,10 +182,13 @@ py4_wang/
 | DELETE | `/api/tasks/{id}` | Delete a task | 204, 404 |
 | GET | `/api/health` | The service and its database answer | 200 |
 
+Every request except `/api/health`, `/api/users` and `/api/token` answers `401` without a session or token. Another user's board, lane or task answers `404`.
+
 Example:
 
 ```bash
 curl -X POST https://py4-wang.onrender.com/api/tasks \
+  -H "Authorization: Bearer kb_..." \
   -H "Content-Type: application/json" \
   -d '{"lane_id": 1, "title": "Try the API", "priority": "high"}'
 ```
@@ -138,7 +197,12 @@ curl -X POST https://py4-wang.onrender.com/api/tasks \
 
 | Method | Address | What it does |
 |---|---|---|
-| GET | `/` | All boards |
+| GET, POST | `/register` | Create an account |
+| GET, POST | `/login` | Log in; `?next=` is the page to open afterwards |
+| POST | `/logout` | Log out |
+| GET | `/account` | Account: password, API tokens, delete the account |
+| POST | `/account/password`, `/account/tokens`, `/account/tokens/{id}/delete`, `/account/delete` | Account forms |
+| GET | `/` | Your boards |
 | GET, POST | `/boards/new`, `/boards` | New board form, create it |
 | GET | `/boards/{id}` | The board; `?q=` searches, `?priority=` filters |
 | GET, POST | `/boards/{id}/edit` | Edit a board |
@@ -158,12 +222,12 @@ curl -X POST https://py4-wang.onrender.com/api/tasks \
 - **Address:** https://py4-wang.onrender.com (API documentation: https://py4-wang.onrender.com/docs)
 - **Build command:** `pip install -r requirements.txt`
 - **Start command:** `uvicorn app.main:app --host 0.0.0.0 --port $PORT`
-- **Settings:** `PYTHON_VERSION=3.13.1`. No secrets are needed at this level. `DATABASE_URL` can point to another SQLite file; by default `kanban.db` is created next to the code.
+- **Settings:** `PYTHON_VERSION=3.13.1` and `SECRET_KEY` (a long random value, set in the Render dashboard under Environment, never in the repository). `SECURE_COOKIES` is on by itself on Render.
 - **Health check:** `/api/health` answers `{"status": "ok", ...}` when the service and its database work.
 - **Deploys:** every push to `main` deploys again automatically.
 
 Known limitations of the free plan:
 
 - The service sleeps after 15 minutes without requests; the first request after that takes about a minute.
-- The SQLite file is not kept: after a restart or a new deploy the database starts again with the demo boards. This is expected; the application creates the tables and demo data itself.
-- There are no accounts yet: anyone who opens the address sees and changes the same boards. Do not enter real personal data.
+- The SQLite file is not kept: after a restart or a new deploy the database starts empty, so accounts made before are gone and you register again. This is expected; the application creates the tables itself.
+- Do not use a real password on the published service.
