@@ -202,6 +202,21 @@ class Task(Base):
         return self.lane.board_id
 
     @property
+    def board_name(self) -> str:
+        return self.lane.board.name
+
+    @property
+    def lane_name(self) -> str:
+        return self.lane.name
+
+    @property
+    def days_left(self) -> int | None:
+        """Days until the due date; negative when it is overdue."""
+        if self.due_date is None:
+            return None
+        return (self.due_date - date.today()).days
+
+    @property
     def is_done(self) -> bool:
         return self.lane.is_done
 

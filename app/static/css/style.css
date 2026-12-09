@@ -1993,43 +1993,110 @@ code {
   }
 }
 
-/* Needs attention: overdue tasks and tasks due today or tomorrow */
+/* Needs attention: overdue tasks and tasks due soon, on all boards */
 
 .attention {
-  margin: 0 0 40px;
+  margin: 0 0 44px;
+  scroll-margin-top: 88px;
+}
+
+.attention__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+  margin-bottom: 18px;
 }
 
 .attention__title {
   display: flex;
   align-items: center;
   gap: 10px;
-  margin: 0 0 16px;
-  font-size: 19px;
+  margin: 0;
+  font-size: 21px;
   font-weight: 750;
 }
 
 .attention__count {
-  min-width: 26px;
-  padding: 1px 8px;
+  min-width: 28px;
+  padding: 2px 9px;
   border-radius: 99px;
   background: var(--danger);
-  color: var(--on-primary);
+  color: #ffffff;
   font-size: 14px;
   text-align: center;
   font-variant-numeric: tabular-nums;
 }
 
+.attention__window {
+  display: flex;
+  gap: 6px;
+}
+
+.attention__window-item {
+  height: 34px;
+  padding: 0 14px;
+  border: 1.5px solid var(--line-strong);
+  border-radius: 8px;
+  background: var(--panel);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 31px;
+  text-decoration: none;
+}
+
+.attention__window-item:hover {
+  border-color: var(--ink);
+}
+
+.attention__window-item.is-active {
+  border-color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--ink);
+}
+
+.attention__groups {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  align-items: start;
+  gap: 28px;
+}
+
+.attention__group-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 12px;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.attention__group-title span {
+  color: var(--muted);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.attention__group--overdue .attention__group-title {
+  color: var(--danger);
+}
+
+.attention__group--today .attention__group-title {
+  color: var(--warning);
+}
+
 .attention__list {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
-  gap: 18px;
+  gap: 14px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
 .attention__note {
-  padding: 12px 14px 8px;
+  display: flex;
+  flex-direction: column;
+  padding: 12px 14px 12px;
 }
 
 .attention__note:nth-child(odd) {
@@ -2061,6 +2128,116 @@ code {
   font-size: 16px;
 }
 
-.attention__note .note__meta {
-  margin-top: 8px;
+.attention__when {
+  margin: 4px 0 12px;
+  color: var(--note-ink-2);
+  font-size: 13.5px;
+  font-weight: 650;
+}
+
+.attention__when--overdue {
+  color: var(--note-red);
+}
+
+.attention__when--today {
+  color: var(--note-amber);
+}
+
+.attention__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: auto;
+}
+
+.attention__actions form {
+  margin: 0;
+}
+
+.attention__btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 30px;
+  padding: 0 10px;
+  border: 1.5px solid rgb(30 31 34 / 25%);
+  border-radius: 6px;
+  background: rgb(255 255 255 / 55%);
+  color: var(--note-ink);
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 650;
+  cursor: pointer;
+  transition: background-color 0.15s, border-color 0.15s;
+}
+
+.attention__btn:hover {
+  border-color: var(--note-ink);
+  background: rgb(255 255 255 / 85%);
+}
+
+.attention__btn svg {
+  width: 14px;
+  height: 14px;
+}
+
+.attention__btn--done {
+  border-color: var(--marker-green);
+  color: #145c33;
+}
+
+.attention__clear {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  padding: 14px 16px;
+  border: 1.5px dashed var(--line-strong);
+  border-radius: 6px;
+  color: var(--muted);
+  font-size: 15px;
+}
+
+.attention__clear svg {
+  flex: none;
+  width: 26px;
+  height: 22px;
+  fill: none;
+  stroke: var(--marker-green);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* The urgent count in the top bar */
+
+.urgent-badge {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 11px 0 9px;
+  border-radius: 99px;
+  background: var(--danger);
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.urgent-badge:hover {
+  filter: brightness(1.08);
+}
+
+.urgent-badge svg {
+  width: 16px;
+  height: 16px;
+}
+
+@media (max-width: 760px) {
+  .urgent-badge__text {
+    display: none;
+  }
 }

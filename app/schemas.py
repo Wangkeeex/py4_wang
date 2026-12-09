@@ -255,6 +255,16 @@ def error_messages(error: ValidationError) -> dict[str, str]:
     return messages
 
 
+class DueTaskOut(TaskOut):
+    """A task that needs attention, with where it is and how urgent."""
+
+    board_name: str
+    lane_name: str
+    days_left: int = Field(
+        description="Days until the due date; negative when overdue."
+    )
+
+
 class HealthOut(BaseModel):
     status: str
     boards: int

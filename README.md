@@ -47,7 +47,7 @@ Excellent level:
 - A **user** owns boards (one to many, `ON DELETE CASCADE`). Each user sees and changes only their own boards, lanes and tasks: another user's record answers 404 on the pages and in the API, and a task cannot be put into another user's lane (422)
 - The API answers 401 without a signed-in user (see "Authentication" below); `/api/health`, `/api/users` and `/api/token` are open
 - Account page: change the password, make and revoke API tokens, delete the account with all its data
-- `pytest` runs 48 tests on a temporary database (the working `kanban.db` is never opened). They check creating, getting, editing and deleting records, 404 and 422, access without logging in (pages and API), another user's records, registration with a taken name, and more
+- `pytest` runs 55 tests on a temporary database (the working `kanban.db` is never opened). They check creating, getting, editing and deleting records, 404 and 422, access without logging in (pages and API), another user's records, registration with a taken name, and more
 
 Beyond the level:
 
@@ -56,7 +56,7 @@ Beyond the level:
 - Five wrong passwords in a row lock the name for five minutes (429)
 - Registration through the API (`POST /api/users`, 409 if the name is taken)
 - GitHub Actions run ruff and the tests on every push (`.github/workflows/ci.yml`)
-- "Needs attention" on the boards page: open tasks of all your boards that are overdue or due today or tomorrow, the most urgent first; the same list in the API at `/api/tasks/due`
+- "Needs attention" on the boards page: open tasks of all your boards in three groups, overdue, due today and coming up (today and tomorrow, or the next 7 days), each saying how late it is. One click marks a task done or moves its due date to tomorrow or next week. A red badge in the top bar of every page counts the tasks that are overdue or due today. The same list is in the API at `/api/tasks/due`, with the board, the lane and `days_left` of each task
 
 ## Authentication
 
@@ -204,7 +204,7 @@ curl -X POST https://py4-wang.onrender.com/api/tasks \
 | POST | `/logout` | Log out |
 | GET | `/account` | Account: password, API tokens, delete the account |
 | POST | `/account/password`, `/account/tokens`, `/account/tokens/{id}/delete`, `/account/delete` | Account forms |
-| GET | `/` | Your boards |
+| GET | `/` | Your boards and the tasks that need attention; `?within=7` looks a week ahead |
 | GET, POST | `/boards/new`, `/boards` | New board form, create it |
 | GET | `/boards/{id}` | The board; `?q=` searches, `?priority=` filters |
 | GET, POST | `/boards/{id}/edit` | Edit a board |
@@ -217,6 +217,7 @@ curl -X POST https://py4-wang.onrender.com/api/tasks \
 | GET | `/tasks/{id}` | Task page |
 | GET, POST | `/tasks/{id}/edit` | Edit a task |
 | POST | `/tasks/{id}/move`, `/tasks/{id}/delete` | Move a task to another lane, delete it |
+| POST | `/tasks/{id}/complete`, `/tasks/{id}/postpone` | From the reminders: mark a task done, or set its due date `days` days from today |
 
 ## Deployment
 

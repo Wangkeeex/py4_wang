@@ -52,6 +52,22 @@ def due_badge(task: Task) -> dict[str, str] | None:
     return {"label": day, "tone": "muted"}
 
 
+def due_phrase(task: Task) -> str:
+    """How urgent a due task is, in words: "3 days late", "Tomorrow"."""
+    days = task.days_left
+    if days is None:
+        return ""
+    if days < -1:
+        return f"{-days} days late"
+    if days == -1:
+        return "1 day late"
+    if days == 0:
+        return "Due today"
+    if days == 1:
+        return "Due tomorrow"
+    return f"Due {task.due_date:%a}, {format_day(task.due_date)}"
+
+
 templates = Jinja2Templates(
     directory=APP_DIR / "templates",
     context_processors=[_request_helpers],
@@ -59,6 +75,7 @@ templates = Jinja2Templates(
 templates.env.globals.update(
     Priority=Priority,
     due_badge=due_badge,
+    due_phrase=due_phrase,
 )
 templates.env.filters["day"] = format_day
 templates.env.filters["moment"] = format_moment

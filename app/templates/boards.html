@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "macros.html" import plus_icon, due_label with context %}
+{% from "macros.html" import plus_icon with context %}
 
 {% block title %}All boards{% endblock %}
 
@@ -11,21 +11,68 @@
   </div>
 </header>
 
-{% if due %}
-<section class="attention" aria-labelledby="attention-title">
-  <h2 id="attention-title" class="attention__title">Needs attention <span class="attention__count">{{ due|length }}</span></h2>
-  <ol class="attention__list">
-    {% for task in due %}
-    <li class="note note--{{ task.priority.value }} attention__note">
-      <a class="attention__board" href="{{ url('board', board_id=task.board_id) }}">{{ task.lane.board.name }} · {{ task.lane.name }}</a>
-      <h3 class="note__title"><a href="{{ url('task_detail', task_id=task.id) }}">{{ task.title }}</a></h3>
-      <div class="note__meta">
-        <span class="note__prio">{{ task.priority.label }}</span>
-        {{ due_label(task) }}
-      </div>
-    </li>
+{% set groups_shown = [("overdue", "Overdue"), ("today", "Due today"), ("soon", "Coming up")] %}
+{% if has_tasks %}
+<section class="attention{% if not due %} attention--clear{% endif %}" id="attention" aria-labelledby="attention-title">
+  <header class="attention__head">
+    <h2 id="attention-title" class="attention__title">
+      Needs attention
+      {% if due %}<span class="attention__count">{{ due|length }}</span>{% endif %}
+    </h2>
+    <nav class="attention__window" aria-label="How far ahead">
+      {% for days, label in windows.items() %}
+      <a class="attention__window-item{% if days == within %} is-active{% endif %}" href="{{ url('boards') }}{% if days != 1 %}?within={{ days }}{% endif %}#attention"{% if days == within %} aria-current="true"{% endif %}>{{ label }}</a>
+      {% endfor %}
+    </nav>
+  </header>
+
+  {% if due %}
+  <div class="attention__groups">
+    {% for key, label in groups_shown %}
+    {% if groups[key] %}
+    <section class="attention__group attention__group--{{ key }}" aria-labelledby="group-{{ key }}">
+      <h3 id="group-{{ key }}" class="attention__group-title">{{ label }} <span>{{ groups[key]|length }}</span></h3>
+      <ol class="attention__list">
+        {% for task in groups[key] %}
+        <li class="note note--{{ task.priority.value }} attention__note" id="due-{{ task.id }}">
+          <a class="attention__board" href="{{ url('board', board_id=task.board_id) }}#task-{{ task.id }}">{{ task.board_name }} · {{ task.lane_name }}</a>
+          <h4 class="note__title"><a href="{{ url('task_detail', task_id=task.id) }}">{{ task.title }}</a></h4>
+          <p class="attention__when attention__when--{{ key }}">{{ due_phrase(task) }} · {{ task.priority.label }} priority</p>
+          <div class="attention__actions">
+            {% if task.lane.board.lanes|selectattr("is_done")|list %}
+            <form method="post" action="{{ url('complete_task', task_id=task.id) }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+              <input type="hidden" name="within" value="{{ within }}">
+              <button class="attention__btn attention__btn--done" type="submit" aria-label="Mark “{{ task.title }}” as done">
+                <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m3.5 8.5 3 3 6-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                Done
+              </button>
+            </form>
+            {% endif %}
+            {% for days, label in [(1, "Tomorrow"), (7, "Next week")] %}
+            {% if task.days_left != days %}
+            <form method="post" action="{{ url('postpone_task', task_id=task.id) }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+              <input type="hidden" name="within" value="{{ within }}">
+              <input type="hidden" name="days" value="{{ days }}">
+              <button class="attention__btn" type="submit" aria-label="Move the due date of “{{ task.title }}” to {{ label|lower }}">{{ label }}</button>
+            </form>
+            {% endif %}
+            {% endfor %}
+          </div>
+        </li>
+        {% endfor %}
+      </ol>
+    </section>
+    {% endif %}
     {% endfor %}
-  </ol>
+  </div>
+  {% else %}
+  <p class="attention__clear">
+    <svg viewBox="0 0 32 28" aria-hidden="true"><path d="M3 15c4 3 7 7 9 10 4-10 10-17 17-22"/></svg>
+    All clear: nothing is overdue or due {{ "today or tomorrow" if within == 1 else "in the next 7 days" }}.
+  </p>
+  {% endif %}
 </section>
 {% endif %}
 

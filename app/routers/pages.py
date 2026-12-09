@@ -1,6 +1,6 @@
 """HTML pages: boards, their lanes and tasks."""
 
-from datetime import date
+from datetime import date, timedelta
 from typing import Annotated
 
 from fastapi import (
@@ -27,6 +27,9 @@ router = APIRouter(include_in_schema=False, dependencies=[Depends(check_csrf)])
 
 DbSession = Annotated[Session, Depends(get_db)]
 UNPROCESSABLE = status.HTTP_422_UNPROCESSABLE_CONTENT
+
+# Reminder windows on the boards page: days ahead and their label.
+ATTENTION_WINDOWS = {1: "Today and tomorrow", 7: "Next 7 days"}
 
 
 # Form readers: raw values are kept as typed to show them again.
@@ -112,17 +115,70 @@ def _lane_is_checked(values: dict[str, str]) -> dict:
 
 
 @router.get("/", response_class=HTMLResponse, name="boards")
-def boards(request: Request, db: DbSession, user: CurrentUser):
+def boards(
+    request: Request, db: DbSession, user: CurrentUser, within: int = 1
+):
+    """All boards, with the tasks that need attention on top. `within`
+    picks the window: 1 is today and tomorrow, 7 the next week."""
     today = date.today()
+    within = within if within in ATTENTION_WINDOWS else 1
     items = [
         (board, crud.board_stats(db, board, today))
         for board in crud.list_boards(db, user)
     ]
+    due = crud.due_soon(db, user, today, within)
     return templates.TemplateResponse(
         request,
         "boards.html",
-        {"items": items, "due": crud.due_soon(db, user, today)},
+        {
+            "items": items,
+            "due": due,
+            "groups": crud.group_due(due, today),
+            "within": within,
+            "windows": ATTENTION_WINDOWS,
+            "has_tasks": any(stats["total"] for _, stats in items),
+            "today": today,
+        },
     )
+
+
+def _attention_path(request: Request, within: str) -> str:
+    path = request.app.url_path_for("boards")
+    if within.isdigit() and int(within) in ATTENTION_WINDOWS:
+        path += f"?within={within}"
+    return path + "#attention"
+
+
+@router.post("/tasks/{task_id}/complete", name="complete_task")
+def complete_task(
+    request: Request,
+    task_id: int,
+    db: DbSession,
+    user: CurrentUser,
+    within: Annotated[str, Form()] = "",
+):
+    """Move a task to the done lane of its board, from the reminders."""
+    task = _task_or_404(db, user, task_id)
+    lane = crud.done_lane(task.lane.board)
+    if lane is None:
+        raise HTTPException(UNPROCESSABLE, "The board has no done lane")
+    crud.move_task(db, task, lane)
+    return _see_other(_attention_path(request, within))
+
+
+@router.post("/tasks/{task_id}/postpone", name="postpone_task")
+def postpone_task(
+    request: Request,
+    task_id: int,
+    db: DbSession,
+    user: CurrentUser,
+    days: Annotated[int, Form(ge=1, le=30)],
+    within: Annotated[str, Form()] = "",
+):
+    """Give a task a new due date, `days` days from today."""
+    task = _task_or_404(db, user, task_id)
+    crud.postpone_task(db, task, date.today() + timedelta(days=days))
+    return _see_other(_attention_path(request, within))
 
 
 def _render_board_form(

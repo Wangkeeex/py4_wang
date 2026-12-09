@@ -202,6 +202,30 @@ def due_soon(
     return sorted(tasks, key=lambda task: (task.due_date, -task.priority.rank))
 
 
+def group_due(tasks: list[Task], today: date) -> dict[str, list[Task]]:
+    """Split due tasks into overdue, due today and coming up."""
+    groups: dict[str, list[Task]] = {"overdue": [], "today": [], "soon": []}
+    for task in tasks:
+        if task.due_date < today:
+            groups["overdue"].append(task)
+        elif task.due_date == today:
+            groups["today"].append(task)
+        else:
+            groups["soon"].append(task)
+    return groups
+
+
+def done_lane(board: Board) -> Lane | None:
+    """The lane where finished tasks go: the first lane marked done."""
+    return next((lane for lane in board.lanes if lane.is_done), None)
+
+
+def postpone_task(db: Session, task: Task, due: date) -> Task:
+    task.due_date = due
+    db.commit()
+    return task
+
+
 def board_stats(db: Session, board: Board, today: date) -> dict:
     """Numbers for the summary of a board."""
     tasks = list_tasks(db, board)

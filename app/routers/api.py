@@ -29,6 +29,7 @@ from app.schemas import (
     BoardIn,
     BoardOut,
     BoardUpdate,
+    DueTaskOut,
     HealthOut,
     LaneIn,
     LaneOut,
@@ -268,9 +269,11 @@ def due_tasks(
     db: DbSession,
     user: ApiUser,
     within_days: Annotated[int, Query(ge=0, le=365)] = 1,
-) -> list[TaskOut]:
+) -> list[DueTaskOut]:
     """Open tasks of all your boards that are overdue or due within
-    `within_days` days (1 means today and tomorrow), most urgent first."""
+    `within_days` days (1 means today and tomorrow), most urgent first.
+    Each task says its board, its lane and `days_left` (negative when
+    overdue)."""
     return crud.due_soon(db, user, date.today(), within_days)
 
 

@@ -39,6 +39,14 @@
         <a href="{{ url('swagger_ui_html') }}">API docs</a>
       </nav>
 
+      {% if current_user and request.state.urgent %}
+      <a class="urgent-badge" href="{{ url('boards') }}#attention"
+         title="Overdue or due today" aria-label="{{ request.state.urgent }} task{{ '' if request.state.urgent == 1 else 's' }} overdue or due today">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.25a4 4 0 0 0-4 4v2.5L2.75 11h10.5L12 8.75v-2.5a4 4 0 0 0-4-4ZM6.5 13a1.5 1.5 0 0 0 3 0" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
+        {{ request.state.urgent }}<span class="urgent-badge__text">&nbsp;urgent</span>
+      </a>
+      {% endif %}
+
       {% if current_user %}
       <div class="user-menu">
         <a class="user-menu__name" href="{{ url('account') }}" title="Your account"{% if request.url.path == "/account" %} aria-current="page"{% endif %}>

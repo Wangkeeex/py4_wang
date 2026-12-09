@@ -8,17 +8,17 @@ import hashlib
 import secrets
 import time
 from collections import defaultdict, deque
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from typing import Annotated
 
 from fastapi import Depends, HTTPException, Request, status
 from fastapi.security import OAuth2PasswordBearer
 from pwdlib import PasswordHash
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.db import get_db
-from app.models import ApiToken, User
+from app.models import ApiToken, Board, Lane, Task, User
 
 TOKEN_PREFIX = "kb_"
 SESSION_USER = "user_id"
@@ -116,7 +116,24 @@ def page_user(
     if user is None:
         raise LoginRequiredError
     request.state.user = user
+    request.state.urgent = urgent_count(db, user)
     return user
+
+
+def urgent_count(db: Session, user: User) -> int:
+    """Open tasks of the user that are overdue or due today."""
+    query = (
+        select(func.count())
+        .select_from(Task)
+        .join(Lane)
+        .join(Board)
+        .where(
+            Board.owner_id == user.id,
+            Lane.is_done.is_(False),
+            Task.due_date <= date.today(),
+        )
+    )
+    return db.scalar(query) or 0
 
 
 # API
