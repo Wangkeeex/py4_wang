@@ -1993,82 +1993,99 @@ code {
   }
 }
 
-/* Needs attention: overdue tasks and tasks due soon, on all boards */
+/* Boards page: boards are the work area, reminders a side panel */
+
+.home--with-side {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  align-items: start;
+  gap: 40px;
+}
+
+.home--with-side .board-list {
+  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+}
+
+/* Needs attention: a quiet list of overdue and soon-due tasks */
 
 .attention {
-  margin: 0 0 44px;
+  position: sticky;
+  top: 88px;
+  padding: 20px 20px 8px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel);
+  box-shadow: var(--panel-shadow);
   scroll-margin-top: 88px;
 }
 
 .attention__head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px 24px;
-  margin-bottom: 18px;
+  display: grid;
+  gap: 12px;
+  margin-bottom: 16px;
 }
 
 .attention__title {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   margin: 0;
-  font-size: 21px;
+  font-size: 18px;
   font-weight: 750;
 }
 
 .attention__count {
-  min-width: 28px;
-  padding: 2px 9px;
+  min-width: 24px;
+  padding: 1px 8px;
   border-radius: 99px;
   background: var(--danger);
   color: #ffffff;
-  font-size: 14px;
+  font-size: 13px;
   text-align: center;
   font-variant-numeric: tabular-nums;
 }
 
 .attention__window {
   display: flex;
-  gap: 6px;
+  padding: 3px;
+  border-radius: 8px;
+  background: var(--wall);
 }
 
 .attention__window-item {
-  height: 34px;
-  padding: 0 14px;
-  border: 1.5px solid var(--line-strong);
-  border-radius: 8px;
-  background: var(--panel);
-  font-size: 14px;
-  font-weight: 600;
-  line-height: 31px;
+  flex: 1;
+  padding: 5px 8px;
+  border-radius: 6px;
+  color: var(--muted);
+  font-size: 13.5px;
+  font-weight: 650;
+  text-align: center;
   text-decoration: none;
 }
 
 .attention__window-item:hover {
-  border-color: var(--ink);
+  color: var(--ink);
 }
 
 .attention__window-item.is-active {
-  border-color: var(--ink);
-  box-shadow: inset 0 0 0 1px var(--ink);
+  background: var(--panel);
+  color: var(--ink);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 15%);
 }
 
-.attention__groups {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-  align-items: start;
-  gap: 28px;
+.attention__group + .attention__group {
+  margin-top: 6px;
 }
 
 .attention__group-title {
   display: flex;
   align-items: center;
-  gap: 8px;
-  margin: 0 0 12px;
-  font-size: 15px;
-  font-weight: 700;
+  gap: 6px;
+  margin: 0;
+  padding: 8px 0 6px;
+  border-bottom: 1px solid var(--line);
+  font-size: 13.5px;
+  font-weight: 750;
 }
 
 .attention__group-title span {
@@ -2086,127 +2103,142 @@ code {
 }
 
 .attention__list {
-  display: grid;
-  gap: 14px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.attention__note {
-  display: flex;
-  flex-direction: column;
-  padding: 12px 14px 12px;
+.due-row {
+  display: grid;
+  grid-template-columns: 14px minmax(0, 1fr);
+  gap: 10px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
 }
 
-.attention__note:nth-child(odd) {
-  rotate: -0.5deg;
+.attention__group:last-child .due-row:last-child {
+  border-bottom: 0;
 }
 
-.attention__note:nth-child(even) {
-  rotate: 0.4deg;
+.due-row .swatch {
+  width: 14px;
+  height: 14px;
+  margin-top: 3px;
 }
 
-.attention__board {
+.due-row__title {
   display: block;
-  margin-bottom: 4px;
-  overflow: hidden;
-  color: var(--note-ink-2);
-  font-size: 13px;
+  font-size: 15px;
   font-weight: 650;
+  line-height: 1.35;
   text-decoration: none;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
-.attention__board:hover {
+.due-row__title:hover {
   text-decoration: underline;
 }
 
-.attention__note .note__title {
-  padding-right: 0;
-  font-size: 16px;
+.due-row__meta {
+  margin: 2px 0 8px;
+  color: var(--muted);
+  font-size: 13.5px;
 }
 
-.attention__when {
-  margin: 4px 0 12px;
-  color: var(--note-ink-2);
-  font-size: 13.5px;
+.due-row__meta a {
+  text-decoration: none;
+}
+
+.due-row__meta a:hover {
+  color: var(--ink);
+  text-decoration: underline;
+}
+
+.due-row__when {
   font-weight: 650;
 }
 
-.attention__when--overdue {
-  color: var(--note-red);
+.due-row__when--overdue {
+  color: var(--danger);
 }
 
-.attention__when--today {
-  color: var(--note-amber);
+.due-row__when--today {
+  color: var(--warning);
 }
 
-.attention__actions {
+.due-row__actions {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
-  margin-top: auto;
 }
 
-.attention__actions form {
+.due-row__actions form {
   margin: 0;
 }
 
-.attention__btn {
+.due-row__btn {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  height: 30px;
-  padding: 0 10px;
-  border: 1.5px solid rgb(30 31 34 / 25%);
+  gap: 4px;
+  height: 28px;
+  padding: 0 9px;
+  border: 1.5px solid var(--line-strong);
   border-radius: 6px;
-  background: rgb(255 255 255 / 55%);
-  color: var(--note-ink);
+  background: var(--panel);
+  color: var(--ink);
   font: inherit;
-  font-size: 13.5px;
+  font-size: 13px;
   font-weight: 650;
   cursor: pointer;
-  transition: background-color 0.15s, border-color 0.15s;
+  transition: border-color 0.15s, background-color 0.15s;
 }
 
-.attention__btn:hover {
-  border-color: var(--note-ink);
-  background: rgb(255 255 255 / 85%);
+.due-row__btn:hover {
+  border-color: var(--ink);
 }
 
-.attention__btn svg {
-  width: 14px;
-  height: 14px;
+.due-row__btn svg {
+  width: 13px;
+  height: 13px;
 }
 
-.attention__btn--done {
+.due-row__btn--done {
   border-color: var(--marker-green);
-  color: #145c33;
+  color: var(--marker-green);
+}
+
+.due-row__btn--done:hover {
+  background: rgb(31 143 78 / 8%);
+  border-color: var(--marker-green);
 }
 
 .attention__clear {
   display: flex;
   align-items: center;
   gap: 10px;
-  margin: 0;
-  padding: 14px 16px;
-  border: 1.5px dashed var(--line-strong);
-  border-radius: 6px;
+  margin: 0 0 12px;
   color: var(--muted);
-  font-size: 15px;
+  font-size: 14.5px;
 }
 
 .attention__clear svg {
   flex: none;
-  width: 26px;
-  height: 22px;
+  width: 24px;
+  height: 20px;
   fill: none;
   stroke: var(--marker-green);
   stroke-width: 3;
   stroke-linecap: round;
   stroke-linejoin: round;
+}
+
+@media (max-width: 1100px) {
+  .home--with-side {
+    grid-template-columns: 1fr;
+  }
+
+  .attention {
+    position: static;
+  }
 }
 
 /* The urgent count in the top bar */

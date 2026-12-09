@@ -78,7 +78,7 @@ def test_due_says_where_and_how_late(client, api_headers):
 
 def test_boards_page_groups_tasks_that_need_attention(alice):
     page = alice.get("/").text
-    attention = page.split('class="board-list"')[0]
+    attention = page.split('id="attention"')[1]
     assert "Needs attention" in attention
     overdue = attention.split('id="group-overdue"')[1].split("</section>")[0]
     today = attention.split('id="group-today"')[1].split("</section>")[0]
@@ -89,7 +89,7 @@ def test_boards_page_groups_tasks_that_need_attention(alice):
 
 
 def test_window_shows_the_next_week(alice):
-    page = alice.get("/?within=7").text.split('class="board-list"')[0]
+    page = alice.get("/?within=7").text.split('id="attention"')[1]
     assert "Coming up" in page
     assert "Prepare a short demo" in page
     assert "Write the README" in page

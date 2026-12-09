@@ -4,61 +4,99 @@
 {% block title %}All boards{% endblock %}
 
 {% block content %}
-<header class="board-head">
-  <div>
-    <h1>All boards</h1>
-    <p class="board-head__meta">{{ items|length }} board{{ "" if items|length == 1 else "s" }} · each board has its own lanes and tasks</p>
-  </div>
-</header>
-
 {% set groups_shown = [("overdue", "Overdue"), ("today", "Due today"), ("soon", "Coming up")] %}
-{% if has_tasks %}
-<section class="attention{% if not due %} attention--clear{% endif %}" id="attention" aria-labelledby="attention-title">
-  <header class="attention__head">
-    <h2 id="attention-title" class="attention__title">
-      Needs attention
-      {% if due %}<span class="attention__count">{{ due|length }}</span>{% endif %}
-    </h2>
-    <nav class="attention__window" aria-label="How far ahead">
-      {% for days, label in windows.items() %}
-      <a class="attention__window-item{% if days == within %} is-active{% endif %}" href="{{ url('boards') }}{% if days != 1 %}?within={{ days }}{% endif %}#attention"{% if days == within %} aria-current="true"{% endif %}>{{ label }}</a>
-      {% endfor %}
-    </nav>
-  </header>
+<div class="home{% if has_tasks %} home--with-side{% endif %}">
+  <div class="home__main">
+    <header class="board-head">
+      <div>
+        <h1>All boards</h1>
+        <p class="board-head__meta">{{ items|length }} board{{ "" if items|length == 1 else "s" }} · each board has its own lanes and tasks</p>
+      </div>
+    </header>
 
-  {% if due %}
-  <div class="attention__groups">
+    <ul class="board-list">
+      {% for board, stats in items %}
+      <li class="board-card" id="board-{{ board.id }}">
+        <div class="tape board-card__tape">
+          <h2><a href="{{ url('board', board_id=board.id) }}">{{ board.name }}</a></h2>
+        </div>
+        {% if board.description %}<p class="board-card__text">{{ board.description }}</p>{% endif %}
+        <ul class="board-card__lanes" aria-label="Lanes">
+          {% for lane in board.lanes %}
+          <li><span class="board-card__count">{{ lane.tasks|length }}</span>{{ lane.name }}</li>
+          {% else %}
+          <li class="board-card__none">No lanes yet</li>
+          {% endfor %}
+        </ul>
+        <p class="board-card__meta">
+          <strong>{{ stats.done }} of {{ stats.total }} done</strong>
+          {%- if stats.overdue %} · <span class="text-danger">{{ stats.overdue }} overdue</span>{% endif %}
+          {%- if stats.due_today %} · <span class="text-warning">{{ stats.due_today }} due today</span>{% endif %}
+        </p>
+      </li>
+      {% endfor %}
+      <li class="board-card board-card--new">
+        <a href="{{ url('new_board') }}">
+          <span class="board-card__plus" aria-hidden="true">{{ plus_icon() }}</span>
+          New board
+          <span class="board-card__hint">Starts with To do, In progress and Done</span>
+        </a>
+      </li>
+    </ul>
+  </div>
+
+  {% if has_tasks %}
+  <aside class="attention" id="attention" aria-labelledby="attention-title">
+    <header class="attention__head">
+      <h2 id="attention-title" class="attention__title">
+        Needs attention
+        {% if due %}<span class="attention__count">{{ due|length }}</span>{% endif %}
+      </h2>
+      <nav class="attention__window" aria-label="How far ahead">
+        {% for days, label in windows.items() %}
+        <a class="attention__window-item{% if days == within %} is-active{% endif %}" href="{{ url('boards') }}{% if days != 1 %}?within={{ days }}{% endif %}#attention"{% if days == within %} aria-current="true"{% endif %}>{{ label }}</a>
+        {% endfor %}
+      </nav>
+    </header>
+
+    {% if due %}
     {% for key, label in groups_shown %}
     {% if groups[key] %}
     <section class="attention__group attention__group--{{ key }}" aria-labelledby="group-{{ key }}">
       <h3 id="group-{{ key }}" class="attention__group-title">{{ label }} <span>{{ groups[key]|length }}</span></h3>
       <ol class="attention__list">
         {% for task in groups[key] %}
-        <li class="note note--{{ task.priority.value }} attention__note" id="due-{{ task.id }}">
-          <a class="attention__board" href="{{ url('board', board_id=task.board_id) }}#task-{{ task.id }}">{{ task.board_name }} · {{ task.lane_name }}</a>
-          <h4 class="note__title"><a href="{{ url('task_detail', task_id=task.id) }}">{{ task.title }}</a></h4>
-          <p class="attention__when attention__when--{{ key }}">{{ due_phrase(task) }} · {{ task.priority.label }} priority</p>
-          <div class="attention__actions">
-            {% if task.lane.board.lanes|selectattr("is_done")|list %}
-            <form method="post" action="{{ url('complete_task', task_id=task.id) }}">
-              <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-              <input type="hidden" name="within" value="{{ within }}">
-              <button class="attention__btn attention__btn--done" type="submit" aria-label="Mark “{{ task.title }}” as done">
-                <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m3.5 8.5 3 3 6-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                Done
-              </button>
-            </form>
-            {% endif %}
-            {% for days, label in [(1, "Tomorrow"), (7, "Next week")] %}
-            {% if task.days_left != days %}
-            <form method="post" action="{{ url('postpone_task', task_id=task.id) }}">
-              <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-              <input type="hidden" name="within" value="{{ within }}">
-              <input type="hidden" name="days" value="{{ days }}">
-              <button class="attention__btn" type="submit" aria-label="Move the due date of “{{ task.title }}” to {{ label|lower }}">{{ label }}</button>
-            </form>
-            {% endif %}
-            {% endfor %}
+        <li class="due-row" id="due-{{ task.id }}">
+          <span class="swatch swatch--{{ task.priority.value }}" title="{{ task.priority.label }} priority" aria-hidden="true"></span>
+          <div class="due-row__body">
+            <a class="due-row__title" href="{{ url('task_detail', task_id=task.id) }}">{{ task.title }}</a>
+            <p class="due-row__meta">
+              <span class="due-row__when due-row__when--{{ key }}">{{ due_phrase(task) }}</span>
+              · <a href="{{ url('board', board_id=task.board_id) }}#task-{{ task.id }}">{{ task.board_name }}</a>, {{ task.lane_name }}
+              <span class="visually-hidden">· {{ task.priority.label }} priority</span>
+            </p>
+            <div class="due-row__actions">
+              {% if task.lane.board.lanes|selectattr("is_done")|list %}
+              <form method="post" action="{{ url('complete_task', task_id=task.id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <input type="hidden" name="within" value="{{ within }}">
+                <button class="due-row__btn due-row__btn--done" type="submit" aria-label="Mark “{{ task.title }}” as done">
+                  <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m3.5 8.5 3 3 6-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  Done
+                </button>
+              </form>
+              {% endif %}
+              {% for days, label in [(1, "Tomorrow"), (7, "Next week")] %}
+              {% if task.days_left != days %}
+              <form method="post" action="{{ url('postpone_task', task_id=task.id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <input type="hidden" name="within" value="{{ within }}">
+                <input type="hidden" name="days" value="{{ days }}">
+                <button class="due-row__btn" type="submit" aria-label="Move the due date of “{{ task.title }}” to {{ label|lower }}">{{ label }}</button>
+              </form>
+              {% endif %}
+              {% endfor %}
+            </div>
           </div>
         </li>
         {% endfor %}
@@ -66,43 +104,13 @@
     </section>
     {% endif %}
     {% endfor %}
-  </div>
-  {% else %}
-  <p class="attention__clear">
-    <svg viewBox="0 0 32 28" aria-hidden="true"><path d="M3 15c4 3 7 7 9 10 4-10 10-17 17-22"/></svg>
-    All clear: nothing is overdue or due {{ "today or tomorrow" if within == 1 else "in the next 7 days" }}.
-  </p>
-  {% endif %}
-</section>
-{% endif %}
-
-<ul class="board-list">
-  {% for board, stats in items %}
-  <li class="board-card" id="board-{{ board.id }}">
-    <div class="tape board-card__tape">
-      <h2><a href="{{ url('board', board_id=board.id) }}">{{ board.name }}</a></h2>
-    </div>
-    {% if board.description %}<p class="board-card__text">{{ board.description }}</p>{% endif %}
-    <ul class="board-card__lanes" aria-label="Lanes">
-      {% for lane in board.lanes %}
-      <li><span class="board-card__count">{{ lane.tasks|length }}</span>{{ lane.name }}</li>
-      {% else %}
-      <li class="board-card__none">No lanes yet</li>
-      {% endfor %}
-    </ul>
-    <p class="board-card__meta">
-      <strong>{{ stats.done }} of {{ stats.total }} done</strong>
-      {%- if stats.overdue %} · <span class="text-danger">{{ stats.overdue }} overdue</span>{% endif %}
-      {%- if stats.due_today %} · <span class="text-warning">{{ stats.due_today }} due today</span>{% endif %}
+    {% else %}
+    <p class="attention__clear">
+      <svg viewBox="0 0 32 28" aria-hidden="true"><path d="M3 15c4 3 7 7 9 10 4-10 10-17 17-22"/></svg>
+      All clear: nothing is overdue or due {{ "today or tomorrow" if within == 1 else "in the next 7 days" }}.
     </p>
-  </li>
-  {% endfor %}
-  <li class="board-card board-card--new">
-    <a href="{{ url('new_board') }}">
-      <span class="board-card__plus" aria-hidden="true">{{ plus_icon() }}</span>
-      New board
-      <span class="board-card__hint">Starts with To do, In progress and Done</span>
-    </a>
-  </li>
-</ul>
+    {% endif %}
+  </aside>
+  {% endif %}
+</div>
 {% endblock %}
