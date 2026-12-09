@@ -47,7 +47,7 @@ Excellent level:
 - A **user** owns boards (one to many, `ON DELETE CASCADE`). Each user sees and changes only their own boards, lanes and tasks: another user's record answers 404 on the pages and in the API, and a task cannot be put into another user's lane (422)
 - The API answers 401 without a signed-in user (see "Authentication" below); `/api/health`, `/api/users` and `/api/token` are open
 - Account page: change the password, make and revoke API tokens, delete the account with all its data
-- `pytest` runs 42 tests on a temporary database (the working `kanban.db` is never opened). They check creating, getting, editing and deleting records, 404 and 422, access without logging in (pages and API), another user's records, registration with a taken name, and more
+- `pytest` runs 48 tests on a temporary database (the working `kanban.db` is never opened). They check creating, getting, editing and deleting records, 404 and 422, access without logging in (pages and API), another user's records, registration with a taken name, and more
 
 Beyond the level:
 
@@ -56,6 +56,7 @@ Beyond the level:
 - Five wrong passwords in a row lock the name for five minutes (429)
 - Registration through the API (`POST /api/users`, 409 if the name is taken)
 - GitHub Actions run ruff and the tests on every push (`.github/workflows/ci.yml`)
+- "Needs attention" on the boards page: open tasks of all your boards that are overdue or due today or tomorrow, the most urgent first; the same list in the API at `/api/tasks/due`
 
 ## Authentication
 
@@ -176,6 +177,7 @@ py4_wang/
 | DELETE | `/api/lanes/{id}` | Delete a lane with its tasks | 204, 404 |
 | GET | `/api/boards/{id}/tasks` | Tasks of a board; `?q=` searches, `?priority=` filters | 200, 404, 422 |
 | POST | `/api/tasks` | Create a task in a lane (`lane_id` in the body) | 201, 422 |
+| GET | `/api/tasks/due` | Open tasks of all your boards that are overdue or due within `?within_days=` days (default 1) | 200, 422 |
 | GET | `/api/tasks/{id}` | A task | 200, 404 |
 | PATCH | `/api/tasks/{id}` | Change a task; `lane_id` moves it to another lane of the same board | 200, 404, 422 |
 | PUT | `/api/tasks/{id}` | Replace every field of a task | 200, 404, 422 |

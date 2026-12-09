@@ -5,7 +5,7 @@ only that user's records: another user's record is "not found".
 """
 
 from collections.abc import Iterable
-from datetime import date
+from datetime import date, timedelta
 
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
@@ -180,6 +180,26 @@ def count_tasks(db: Session, board: Board) -> int:
         )
         or 0
     )
+
+
+def due_soon(
+    db: Session, user: User, today: date, within_days: int = 1
+) -> list[Task]:
+    """Open tasks of all the user's boards that are overdue or due within
+    `within_days` days, the most urgent first."""
+    query = (
+        select(Task)
+        .join(Lane)
+        .join(Board)
+        .where(
+            Board.owner_id == user.id,
+            Lane.is_done.is_(False),
+            Task.due_date <= today + timedelta(days=within_days),
+        )
+        .order_by(Task.due_date, Task.id)
+    )
+    tasks = list(db.scalars(query))
+    return sorted(tasks, key=lambda task: (task.due_date, -task.priority.rank))
 
 
 def board_stats(db: Session, board: Board, today: date) -> dict:

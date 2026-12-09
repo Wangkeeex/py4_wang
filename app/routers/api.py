@@ -1,8 +1,16 @@
 """JSON API under /api: the same boards, lanes and tasks as the pages."""
 
+from datetime import date
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Response, status
+from fastapi import (
+    APIRouter,
+    Depends,
+    HTTPException,
+    Query,
+    Response,
+    status,
+)
 from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy.orm import Session
 
@@ -253,6 +261,17 @@ def list_tasks(
 def create_task(data: TaskIn, db: DbSession, user: ApiUser) -> TaskOut:
     _lane_for_task(db, user, data.lane_id)
     return crud.create_task(db, data)
+
+
+@router.get("/tasks/due", tags=["tasks"])
+def due_tasks(
+    db: DbSession,
+    user: ApiUser,
+    within_days: Annotated[int, Query(ge=0, le=365)] = 1,
+) -> list[TaskOut]:
+    """Open tasks of all your boards that are overdue or due within
+    `within_days` days (1 means today and tomorrow), most urgent first."""
+    return crud.due_soon(db, user, date.today(), within_days)
 
 
 @router.get("/tasks/{task_id}", tags=["tasks"], responses=_NOT_FOUND)

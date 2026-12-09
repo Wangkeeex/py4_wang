@@ -118,7 +118,11 @@ def boards(request: Request, db: DbSession, user: CurrentUser):
         (board, crud.board_stats(db, board, today))
         for board in crud.list_boards(db, user)
     ]
-    return templates.TemplateResponse(request, "boards.html", {"items": items})
+    return templates.TemplateResponse(
+        request,
+        "boards.html",
+        {"items": items, "due": crud.due_soon(db, user, today)},
+    )
 
 
 def _render_board_form(
