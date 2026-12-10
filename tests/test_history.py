@@ -1,6 +1,6 @@
 """The history of a task: every change is recorded, oldest first."""
 
-from sqlalchemy import func, select
+from sqlalchemy import select
 
 from app.db import SessionLocal
 from app.models import TaskEvent
@@ -91,4 +91,7 @@ def test_history_goes_with_its_task(client, api_headers):
     _, task = _board_and_task(client, api_headers)
     client.delete(f"/api/tasks/{task}", headers=api_headers)
     with SessionLocal() as db:
-        assert db.scalar(select(func.count()).select_from(TaskEvent)) == 0
+        assert (
+            db.scalar(select(TaskEvent).where(TaskEvent.task_id == task))
+            is None
+        )

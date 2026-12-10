@@ -13,6 +13,7 @@ from sqlalchemy.orm import Session
 from app.auth import hash_password
 from app.models import (
     DEFAULT_LANES,
+    DEMO_OWNER_USERNAME,
     ApiToken,
     Board,
     EventKind,
@@ -30,13 +31,18 @@ from app.schemas import (
     TaskIn,
     TaskUpdate,
 )
+from app.seed import copy_demo_boards
 
 # Users
 
 
-def create_user(db: Session, username: str, password: str) -> User:
+def create_user(
+    db: Session, username: str, password: str, *, with_demo: bool = False
+) -> User:
     user = User(username=username, password_hash=hash_password(password))
     db.add(user)
+    if with_demo:
+        copy_demo_boards(db, user)
     db.commit()
     return user
 
@@ -73,7 +79,13 @@ def list_boards(db: Session, user: User) -> list[Board]:
 
 
 def count_boards(db: Session) -> int:
-    return db.scalar(select(func.count()).select_from(Board)) or 0
+    query = (
+        select(func.count())
+        .select_from(Board)
+        .join(Board.owner)
+        .where(User.username != DEMO_OWNER_USERNAME)
+    )
+    return db.scalar(query) or 0
 
 
 def get_board(db: Session, user: User, board_id: int) -> Board | None:

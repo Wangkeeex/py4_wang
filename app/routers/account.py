@@ -23,7 +23,6 @@ from app.auth import (
 from app.db import get_db
 from app.models import TOKEN_NAME_MAX_LENGTH, User
 from app.schemas import UserIn, error_messages
-from app.seed import seed_demo_boards
 from app.templating import templates
 
 router = APIRouter(include_in_schema=False, dependencies=[Depends(check_csrf)])
@@ -157,9 +156,9 @@ def register_submit(
         return _render_register(
             request, values, errors, status_code=UNPROCESSABLE
         )
-    user = crud.create_user(db, data.username, data.password)
-    if values["demo"]:
-        seed_demo_boards(db, user)
+    user = crud.create_user(
+        db, data.username, data.password, with_demo=values["demo"]
+    )
     sign_in(request, user)
     return _see_other("/")
 

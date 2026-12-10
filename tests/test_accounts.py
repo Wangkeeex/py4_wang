@@ -3,7 +3,7 @@
 from sqlalchemy import func, select
 
 from app.db import SessionLocal
-from app.models import Board, Lane, Task, User
+from app.models import DEMO_OWNER_USERNAME, Board, Lane, Task, User
 from tests.conftest import PASSWORD, csrf, login, post_form, register
 
 
@@ -36,7 +36,10 @@ def test_taken_name_is_refused_on_the_page(client):
     assert response.status_code == 422
     assert "This name is taken" in response.text
     with SessionLocal() as db:
-        assert db.scalar(select(func.count()).select_from(User)) == 1
+        assert set(db.scalars(select(User.username))) == {
+            DEMO_OWNER_USERNAME,
+            "alice",
+        }
 
 
 def test_register_shows_field_errors(client):
@@ -163,12 +166,23 @@ def test_change_password_needs_the_current_one(alice):
 
 def test_delete_account_removes_everything(alice):
     with SessionLocal() as db:
-        assert db.scalar(select(func.count()).select_from(Task)) > 0
+        user = db.scalar(select(User).where(User.username == "alice"))
+        boards = user.boards
+        lanes = [lane for board in boards for lane in board.lanes]
+        tasks = [task for lane in lanes for task in lane.tasks]
+        account_records = {
+            User: [user.id],
+            Board: [board.id for board in boards],
+            Lane: [lane.id for lane in lanes],
+            Task: [task.id for task in tasks],
+        }
+        assert tasks
     refused = post_form(alice, "/account/delete", {"password": "wrong"})
     assert refused.status_code == 422
     response = post_form(alice, "/account/delete", {"password": PASSWORD})
     assert response.headers["location"] == "/register"
     with SessionLocal() as db:
-        for model in (User, Board, Lane, Task):
-            assert db.scalar(select(func.count()).select_from(model)) == 0
+        for model, ids in account_records.items():
+            remaining = select(func.count()).where(model.id.in_(ids))
+            assert db.scalar(remaining) == 0
     assert alice.get("/").status_code == 303

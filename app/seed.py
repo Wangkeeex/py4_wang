@@ -1,10 +1,12 @@
-"""Demo boards a new user can start with."""
+"""Initialize the shared demo templates and copy them to new accounts."""
 
 from datetime import date, timedelta
 
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.models import (
+    DEMO_OWNER_USERNAME,
     Board,
     EventKind,
     Lane,
@@ -12,6 +14,7 @@ from app.models import (
     Task,
     TaskEvent,
     User,
+    utcnow,
 )
 
 # Each board: name, description, lanes (name, is done), and tasks
@@ -106,29 +109,83 @@ _DEMO_BOARDS = [
 ]
 
 
-def seed_demo_boards(db: Session, user: User) -> int:
-    """Give a new user the demo boards; return how many were added."""
-    today = date.today()
+def _demo_owner(db: Session) -> User | None:
+    return db.scalar(select(User).where(User.username == DEMO_OWNER_USERNAME))
+
+
+def _add_example_task(lane: Lane, task: Task) -> None:
+    task.events.append(
+        TaskEvent(
+            kind=EventKind.CREATED,
+            detail=f"Added to {lane.name} (example data)",
+        )
+    )
+    lane.tasks.append(task)
+
+
+def initialize_demo_boards(db: Session) -> None:
+    """Create the system owner's boards once in the startup transaction."""
+    if _demo_owner(db) is not None:
+        return
+
+    owner = User(
+        username=DEMO_OWNER_USERNAME, password_hash="!", created_at=utcnow()
+    )
+    template_date = owner.created_at.date()
     for name, description, lane_specs, task_specs in _DEMO_BOARDS:
         lanes = [
             Lane(name=lane_name, position=index, is_done=is_done)
             for index, (lane_name, is_done) in enumerate(lane_specs)
         ]
         for title, text, lane_index, priority, days in task_specs:
-            due = None if days is None else today + timedelta(days=days)
-            lane = lanes[lane_index]
-            task = Task(
-                title=title, description=text, priority=priority, due_date=due
+            due = (
+                None if days is None else template_date + timedelta(days=days)
             )
-            task.events.append(
-                TaskEvent(
-                    kind=EventKind.CREATED,
-                    detail=f"Added to {lane.name} (example data)",
-                )
+            _add_example_task(
+                lanes[lane_index],
+                Task(
+                    title=title,
+                    description=text,
+                    priority=priority,
+                    due_date=due,
+                ),
             )
-            lane.tasks.append(task)
         db.add(
-            Board(name=name, description=description, lanes=lanes, owner=user)
+            Board(name=name, description=description, lanes=lanes, owner=owner)
         )
-    db.commit()
-    return len(_DEMO_BOARDS)
+
+
+def copy_demo_boards(db: Session, user: User) -> None:
+    """Copy the stored templates and shift deadlines to the signup date."""
+    owner = _demo_owner(db)
+    if owner is None:
+        raise RuntimeError("The demo boards have not been initialized")
+
+    date_shift = date.today() - owner.created_at.date()
+    for source_board in owner.boards:
+        board = Board(
+            name=source_board.name,
+            description=source_board.description,
+            owner=user,
+        )
+        for source_lane in source_board.lanes:
+            lane = Lane(
+                name=source_lane.name,
+                position=source_lane.position,
+                is_done=source_lane.is_done,
+            )
+            for source_task in source_lane.tasks:
+                due = source_task.due_date
+                if due is not None:
+                    due += date_shift
+                _add_example_task(
+                    lane,
+                    Task(
+                        title=source_task.title,
+                        description=source_task.description,
+                        priority=source_task.priority,
+                        due_date=due,
+                    ),
+                )
+            board.lanes.append(lane)
+        db.add(board)

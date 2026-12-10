@@ -8,10 +8,11 @@ from fastapi.staticfiles import StaticFiles
 from starlette.middleware.sessions import SessionMiddleware
 
 from app.config import APP_DIR, settings
-from app.db import engine
+from app.db import SessionLocal
 from app.errors import register_error_handlers
 from app.models import create_tables
 from app.routers import account, api, docs, pages
+from app.seed import initialize_demo_boards
 
 SESSION_DAYS = 14
 
@@ -44,14 +45,19 @@ TAGS = [
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
-    create_tables(engine)
+    with SessionLocal.begin() as db:
+        connection = db.connection()
+        # Serialize table creation and seeding across worker starts.
+        connection.exec_driver_sql("BEGIN IMMEDIATE")
+        create_tables(connection)
+        initialize_demo_boards(db)
     yield
 
 
 app = FastAPI(
     title="Kanban Board",
     description=DESCRIPTION,
-    version="3.0",
+    version="3.1",
     openapi_tags=TAGS,
     docs_url=None,
     lifespan=lifespan,

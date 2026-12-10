@@ -17,7 +17,7 @@ A small Kanban board for personal tasks. Tasks sit in three columns (To do, In p
 ## Operating Context
 
 - Desktop browser first, usually on a laptop during grading; it must also work on a phone.
-- The board starts with seven demo tasks about building this lab, so it is never empty on first visit.
+- Startup seeds two demo boards. The registration form offers each new account its own editable copies by default.
 - Light and dark mode follow the operating system.
 
 ## Capabilities and Constraints
@@ -30,7 +30,7 @@ A small Kanban board for personal tasks. Tasks sit in three columns (To do, In p
 
 ## Evidence on Hand
 
-- Demo data: seven course-themed tasks in `app/seed.py`. They are illustrative, not real usage data.
+- Demo data: ten sample tasks across the lab and exam boards in `app/seed.py`.
 - Figtree (SIL OFL) and Permanent Marker (Apache 2.0), self-hosted in `app/static/fonts`.
 - No logos, users, testimonials or metrics exist; none may be invented.
 

@@ -18,7 +18,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.db import get_db
-from app.models import ApiToken, Board, Lane, Task, User
+from app.models import DEMO_OWNER_USERNAME, ApiToken, Board, Lane, Task, User
 
 TOKEN_PREFIX = "kb_"
 SESSION_USER = "user_id"
@@ -54,7 +54,12 @@ def authenticate(db: Session, username: str, password: str) -> User | None:
 
 def find_user(db: Session, username: str) -> User | None:
     """Usernames are unique without regard to letter case."""
-    return db.scalar(select(User).where(User.username.ilike(username.strip())))
+    return db.scalar(
+        select(User).where(
+            User.username.ilike(username.strip()),
+            User.username != DEMO_OWNER_USERNAME,
+        )
+    )
 
 
 # Sessions
@@ -73,7 +78,10 @@ def sign_out(request: Request) -> None:
 
 def session_user(request: Request, db: Session) -> User | None:
     user_id = request.session.get(SESSION_USER)
-    return db.get(User, user_id) if user_id is not None else None
+    user = db.get(User, user_id) if user_id is not None else None
+    if user is None or user.username == DEMO_OWNER_USERNAME:
+        return None
+    return user
 
 
 # Form protection: every form sends back a token kept in the session, so
@@ -169,7 +177,7 @@ def token_user(db: Session, token: str) -> User | None:
     record = db.scalar(
         select(ApiToken).where(ApiToken.token_hash == _token_hash(token))
     )
-    if record is None:
+    if record is None or record.user.username == DEMO_OWNER_USERNAME:
         return None
     record.last_used_at = datetime.now(UTC)
     db.commit()

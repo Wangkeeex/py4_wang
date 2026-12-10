@@ -21,7 +21,7 @@ Satisfactory level:
 - Form validation: errors are shown next to the fields, the response status is 422
 - Pages are built from Jinja2 templates; styles and scripts are in `app/static`; light and dark theme; works on phones
 - Data is stored in SQLite (`kanban.db`) and is kept after a restart
-- Tables are created at startup; a new account can start with two demo boards
+- Startup creates the SQLite tables and seeds two demo boards with ten tasks. Restarting with the same database reuses those records.
 
 Good level:
 
@@ -29,7 +29,7 @@ Good level:
 - Deleting a board deletes its lanes and their tasks; deleting a lane deletes its tasks. SQLite foreign keys are switched on (`PRAGMA foreign_keys = ON`) and declared with `ON DELETE CASCADE`, so no orphaned rows are left
 - Pages for boards: list of all boards, create, rename, delete
 - Pages for lanes: add a lane, rename it, mark it as a "done" lane, move it left or right, delete it
-- Two demo boards with their own lanes: "Lab 4 · Kanban board" and "Exam session"
+- New accounts can get private copies of "Lab 4 · Kanban board" and "Exam session", including their lanes and tasks.
 - JSON API under `/api` with GET, POST, PUT, PATCH and DELETE, status codes 200, 201, 204, 404 and 422 (see the table below)
 - PUT replaces a whole record, PATCH changes only the fields sent; a task can only be moved to a lane of its own board (otherwise 422)
 - Boards and lanes in the API carry task counts (`task_count`, `done_count`)
@@ -47,7 +47,7 @@ Excellent level:
 - A **user** owns boards (one to many, `ON DELETE CASCADE`). Each user sees and changes only their own boards, lanes and tasks: another user's record answers 404 on the pages and in the API, and a task cannot be put into another user's lane (422)
 - The API answers 401 without a signed-in user (see "Authentication" below); `/api/health`, `/api/users` and `/api/token` are open
 - Account page: change the password, make and revoke API tokens, delete the account with all its data
-- `pytest` runs 61 tests on a temporary database (the working `kanban.db` is never opened). They check creating, getting, editing and deleting records, 404 and 422, access without logging in (pages and API), another user's records, registration with a taken name, and more
+- `pytest` runs 64 tests on a temporary database (the working `kanban.db` is never opened). They cover CRUD, 404 and 422, unauthenticated access, user isolation, duplicate usernames, startup seeding and independent demo copies.
 
 Beyond the level:
 
@@ -100,9 +100,11 @@ uvicorn app.main:app --reload
 
 Then open http://127.0.0.1:8000 for the site and http://127.0.0.1:8000/docs for the API.
 
-Open the site, press **Create account** and keep "Start with two example boards" ticked.
+Open the site and press **Create account**. Keep **Start with two example boards** checked to get your own editable copies, with task deadlines relative to the day you register. Clear the checkbox to start with an empty boards list.
 
-The database file `kanban.db` is created in the project folder on the first start. A `kanban.db` left over from an earlier level has an older structure: delete it before the first start (no migrations are used).
+The first start creates `kanban.db` in the project folder by default. Startup stores the demo boards under a system account that cannot sign in. The app seeds them once per database, even if no one has registered yet. Each registration copies the stored examples only when the option is selected.
+
+An existing database from the account-based version gets the system demo boards on the next start. For a database from before accounts were added, back up the old file and start with a fresh database. This project does not use schema migrations.
 
 Environment variables (all optional on your computer):
 
@@ -123,21 +125,21 @@ ruff check .
 ruff format --check .
 ```
 
-`pytest` runs from the project root on its own temporary database; it does not open `kanban.db`.
+`pytest` runs from the project root on its own temporary database; it does not open `kanban.db`. Run `pytest tests/test_seed.py` to check empty-database startup, repeat startup, and registration from the stored templates.
 
 ## Project structure
 
 ```
 py4_wang/
 ├── app/
-│   ├── main.py            application, sessions, startup: tables
+│   ├── main.py            application, sessions, startup: tables and demo data
 │   ├── config.py          settings from environment variables
 │   ├── db.py              connection to SQLite, foreign keys on
 │   ├── models.py          User, ApiToken, Board, Lane, Task, TaskEvent
 │   ├── auth.py            passwords, sessions, tokens, CSRF, login limit
 │   ├── schemas.py         validation of form and API data
 │   ├── crud.py            database queries, always for one user
-│   ├── seed.py            demo boards for a new account
+│   ├── seed.py            startup demo data and private registration copies
 │   ├── templating.py      Jinja2 setup and template helpers
 │   ├── errors.py          JSON errors for /api, pages and login redirect
 │   ├── routers/pages.py   board, lane and task pages
@@ -228,11 +230,11 @@ curl -X POST https://py4-wang.onrender.com/api/tasks \
 - **Build command:** `pip install -r requirements.txt`
 - **Start command:** `uvicorn app.main:app --host 0.0.0.0 --port $PORT`
 - **Settings:** `PYTHON_VERSION=3.13.1` and `SECRET_KEY` (a long random value, set in the Render dashboard under Environment, never in the repository). `SECURE_COOKIES` is on by itself on Render.
-- **Health check:** `/api/health` answers `{"status": "ok", ...}` when the service and its database work.
+- **Health check:** `/api/health` answers `{"status": "ok", ...}` when the service and its database work. The board count includes user-owned boards only.
 - **Deploys:** every push to `main` deploys again automatically.
 
 Known limitations of the free plan:
 
 - The service sleeps after 15 minutes without requests; the first request after that takes about a minute.
-- The SQLite file is not kept: after a restart or a new deploy the database starts empty, so accounts made before are gone and you register again. This is expected; the application creates the tables itself.
+- Render's free service can reset the SQLite file on restart or redeploy. When that happens, startup recreates the tables and the system demo boards. Register again to get a new account and optional private copies.
 - Do not use a real password on the published service.

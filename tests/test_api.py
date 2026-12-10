@@ -1,7 +1,6 @@
 """The JSON API: authentication, CRUD, status codes and cascades."""
 
 import pytest
-from sqlalchemy import func, select
 
 from app.db import SessionLocal
 from app.models import Lane, Task
@@ -161,16 +160,19 @@ def test_deleting_a_board_leaves_no_orphans(client, api_headers):
     board = client.post(
         "/api/boards", json={"name": "Work"}, headers=api_headers
     ).json()
-    for lane in board["lanes"]:
-        client.post(
+    lane_ids = [lane["id"] for lane in board["lanes"]]
+    task_ids = []
+    for lane_id in lane_ids:
+        created = client.post(
             "/api/tasks",
-            json={"lane_id": lane["id"], "title": "Note"},
+            json={"lane_id": lane_id, "title": "Note"},
             headers=api_headers,
         )
+        task_ids.append(created.json()["id"])
     client.delete(f"/api/boards/{board['id']}", headers=api_headers)
     with SessionLocal() as db:
-        assert db.scalar(select(func.count()).select_from(Lane)) == 0
-        assert db.scalar(select(func.count()).select_from(Task)) == 0
+        assert all(db.get(Lane, lane_id) is None for lane_id in lane_ids)
+        assert all(db.get(Task, task_id) is None for task_id in task_ids)
 
 
 def test_revoked_token_stops_working(alice):

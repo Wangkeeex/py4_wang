@@ -10,6 +10,7 @@ from enum import StrEnum
 
 from sqlalchemy import (
     Boolean,
+    Connection,
     Date,
     DateTime,
     Engine,
@@ -25,6 +26,8 @@ from app.db import Base
 
 USERNAME_MIN_LENGTH = 3
 USERNAME_MAX_LENGTH = 30
+# The @ keeps this system username outside the registration rules.
+DEMO_OWNER_USERNAME = "@demo"
 PASSWORD_MIN_LENGTH = 8
 PASSWORD_MAX_LENGTH = 128
 TOKEN_NAME_MAX_LENGTH = 40
@@ -268,5 +271,5 @@ class TaskEvent(Base):
     task: Mapped[Task] = relationship(back_populates="events")
 
 
-def create_tables(engine: Engine) -> None:
-    Base.metadata.create_all(bind=engine)
+def create_tables(bind: Engine | Connection) -> None:
+    Base.metadata.create_all(bind=bind)
