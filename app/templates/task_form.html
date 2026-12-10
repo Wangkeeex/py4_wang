@@ -46,7 +46,7 @@
       </div>
 
       <fieldset class="field{% if errors.priority %} field--error{% endif %}">
-        <legend>Priority <span class="optional">the colour of the note</span></legend>
+        <legend>Priority</legend>
         <div class="picker">
           {% for option in Priority|reverse %}
           <label class="picker__note picker__note--{{ option.value }}">

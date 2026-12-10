@@ -69,3 +69,19 @@ No text is smaller than 13px. Both fonts are self-hosted (`app/static/fonts`, se
 - No eyebrow labels above headings, no gradients, no glass, and no one-sided coloured bars.
 - Light and dark follow the operating system. Notes stay light with dark ink in both themes.
 - Under 1000px, the detail page stacks. Under 760px, the columns stack and the form fields go to one column.
+
+## Appearance picker
+
+The header's **Appearance** control is labeled **Style** on narrow screens. It applies a style immediately and saves it in the current browser. Sticky Notes is the default. The style follows the user through the board list, reminders, boards, task details, forms, and account screens.
+
+| Style | Type and palette | Board layout and feedback |
+| --- | --- | --- |
+| Sticky Notes | Figtree and Permanent Marker. Painter's-tape blue and pink, yellow and mint notes. | Three-dimensional paper notes. A moved task presses onto the wall. |
+| Ledger | Instrument Serif headings, warm paper and brown ink. | Lane labels in the left margin, tasks in ruled rows, dates aligned at the right. A focused row gets a paper tint. |
+| Metro | Archivo Narrow headings, a cobalt header and an ivory work area. | A connected guide line runs through the lane headers. The destination node fills during a move. |
+| Night Grid | Figtree with IBM Plex Mono for numeric data, a navy ground and pale blue controls. | Compact, square records on a ruled grid. The moved task's row is highlighted. |
+| Soft Studio | Nunito, lavender lane surfaces and plum controls. | Rounded cards with room for touch controls along the bottom. |
+
+Night Grid always uses a dark palette. The other styles follow the system light or dark preference. All five keep priority and due status readable as text. The picker supports keyboard navigation and Escape. Its preference is read before the first paint, and changing it leaves the current view and form fields in place.
+
+`app/static/css/style.css` contains the original Sticky Notes system. `app/static/css/appearance.css` adds the picker, shared adjustments and the four optional appearances. Fonts are served locally.
