@@ -47,7 +47,7 @@ Excellent level:
 - A **user** owns boards (one to many, `ON DELETE CASCADE`). Each user sees and changes only their own boards, lanes and tasks: another user's record answers 404 on the pages and in the API, and a task cannot be put into another user's lane (422)
 - The API answers 401 without a signed-in user (see "Authentication" below); `/api/health`, `/api/users` and `/api/token` are open
 - Account page: change the password, make and revoke API tokens, delete the account with all its data
-- `pytest` runs 55 tests on a temporary database (the working `kanban.db` is never opened). They check creating, getting, editing and deleting records, 404 and 422, access without logging in (pages and API), another user's records, registration with a taken name, and more
+- `pytest` runs 61 tests on a temporary database (the working `kanban.db` is never opened). They check creating, getting, editing and deleting records, 404 and 422, access without logging in (pages and API), another user's records, registration with a taken name, and more
 
 Beyond the level:
 
@@ -56,6 +56,7 @@ Beyond the level:
 - Five wrong passwords in a row lock the name for five minutes (429)
 - Registration through the API (`POST /api/users`, 409 if the name is taken)
 - GitHub Actions run ruff and the tests on every push (`.github/workflows/ci.yml`)
+- Task history: every task keeps a timeline of what happened to it (added, moved, finished, reopened, edited with the changed fields, due date moved), shown on the task page and at `/api/tasks/{id}/history`. It is a fifth table, `task_events`, one to many from tasks, deleted with its task
 - "Needs attention" on the boards page: open tasks of all your boards in three groups, overdue, due today and coming up (today and tomorrow, or the next 7 days), each saying how late it is. One click marks a task done or moves its due date to tomorrow or next week. A red badge in the top bar of every page counts the tasks that are overdue or due today. The same list is in the API at `/api/tasks/due`, with the board, the lane and `days_left` of each task
 
 ## Authentication
@@ -132,7 +133,7 @@ py4_wang/
 │   ├── main.py            application, sessions, startup: tables
 │   ├── config.py          settings from environment variables
 │   ├── db.py              connection to SQLite, foreign keys on
-│   ├── models.py          User, ApiToken, Board, Lane and Task tables
+│   ├── models.py          User, ApiToken, Board, Lane, Task, TaskEvent
 │   ├── auth.py            passwords, sessions, tokens, CSRF, login limit
 │   ├── schemas.py         validation of form and API data
 │   ├── crud.py            database queries, always for one user
@@ -179,6 +180,7 @@ py4_wang/
 | POST | `/api/tasks` | Create a task in a lane (`lane_id` in the body) | 201, 422 |
 | GET | `/api/tasks/due` | Open tasks of all your boards that are overdue or due within `?within_days=` days (default 1) | 200, 422 |
 | GET | `/api/tasks/{id}` | A task | 200, 404 |
+| GET | `/api/tasks/{id}/history` | What happened to a task, oldest first | 200, 404 |
 | PATCH | `/api/tasks/{id}` | Change a task; `lane_id` moves it to another lane of the same board | 200, 404, 422 |
 | PUT | `/api/tasks/{id}` | Replace every field of a task | 200, 404, 422 |
 | DELETE | `/api/tasks/{id}` | Delete a task | 204, 404 |

@@ -2273,3 +2273,100 @@ code {
     display: none;
   }
 }
+
+/* Task history: a timeline under the task */
+
+.history {
+  margin-top: 36px;
+  padding: 24px 28px 20px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel);
+  box-shadow: var(--panel-shadow);
+}
+
+.history__title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 16px;
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.history__title span {
+  color: var(--muted);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.history__list {
+  position: relative;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.history__list::before {
+  position: absolute;
+  top: 8px;
+  bottom: 8px;
+  left: 6px;
+  width: 2px;
+  background: var(--line);
+  content: "";
+}
+
+.history__item {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px 16px;
+  padding: 6px 0 10px 28px;
+}
+
+.history__dot {
+  position: absolute;
+  top: 11px;
+  left: 0;
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--panel);
+  border-radius: 50%;
+  background: var(--faint);
+}
+
+.history__item--created .history__dot {
+  background: var(--tape);
+}
+
+.history__item--completed .history__dot {
+  background: var(--marker-green);
+}
+
+.history__item--reopened .history__dot {
+  background: var(--warning);
+}
+
+.history__item--moved .history__dot {
+  background: var(--ink-2);
+}
+
+.history__text {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.history__time {
+  color: var(--muted);
+  font-size: 13.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.history__empty {
+  margin: 0;
+  color: var(--muted);
+}

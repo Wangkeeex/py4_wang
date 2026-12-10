@@ -4,7 +4,15 @@ from datetime import date, timedelta
 
 from sqlalchemy.orm import Session
 
-from app.models import Board, Lane, Priority, Task, User
+from app.models import (
+    Board,
+    EventKind,
+    Lane,
+    Priority,
+    Task,
+    TaskEvent,
+    User,
+)
 
 # Each board: name, description, lanes (name, is done), and tasks
 # (title, description, lane number, priority, due date in days from today).
@@ -108,14 +116,17 @@ def seed_demo_boards(db: Session, user: User) -> int:
         ]
         for title, text, lane_index, priority, days in task_specs:
             due = None if days is None else today + timedelta(days=days)
-            lanes[lane_index].tasks.append(
-                Task(
-                    title=title,
-                    description=text,
-                    priority=priority,
-                    due_date=due,
+            lane = lanes[lane_index]
+            task = Task(
+                title=title, description=text, priority=priority, due_date=due
+            )
+            task.events.append(
+                TaskEvent(
+                    kind=EventKind.CREATED,
+                    detail=f"Added to {lane.name} (example data)",
                 )
             )
+            lane.tasks.append(task)
         db.add(
             Board(name=name, description=description, lanes=lanes, owner=user)
         )

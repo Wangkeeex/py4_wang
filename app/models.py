@@ -1,7 +1,8 @@
 """Database tables.
 
-A user owns boards, a board has lanes, a lane has tasks. A user also has
-API tokens. Every link is one to many and deletes cascade downwards.
+A user owns boards, a board has lanes, a lane has tasks, and a task has
+history events. A user also has API tokens. Every link is one to many
+and deletes cascade downwards.
 """
 
 from datetime import UTC, date, datetime
@@ -196,6 +197,12 @@ class Task(Base):
     )
 
     lane: Mapped[Lane] = relationship(back_populates="tasks")
+    events: Mapped[list["TaskEvent"]] = relationship(
+        back_populates="task",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+        order_by="TaskEvent.id",
+    )
 
     @property
     def board_id(self) -> int:
@@ -226,6 +233,39 @@ class Task(Base):
             and self.due_date < today
             and not self.is_done
         )
+
+
+class EventKind(StrEnum):
+    CREATED = "created"
+    MOVED = "moved"
+    COMPLETED = "completed"
+    REOPENED = "reopened"
+    EDITED = "edited"
+
+
+class TaskEvent(Base):
+    """One entry in the history of a task: what happened and when."""
+
+    __tablename__ = "task_events"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    task_id: Mapped[int] = mapped_column(
+        ForeignKey("tasks.id", ondelete="CASCADE"), index=True
+    )
+    kind: Mapped[EventKind] = mapped_column(
+        Enum(
+            EventKind,
+            native_enum=False,
+            length=20,
+            values_callable=lambda members: [m.value for m in members],
+        )
+    )
+    detail: Mapped[str] = mapped_column(String(200))
+    at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utcnow
+    )
+
+    task: Mapped[Task] = relationship(back_populates="events")
 
 
 def create_tables(engine: Engine) -> None:

@@ -20,6 +20,7 @@ from app.models import (
     TITLE_MAX_LENGTH,
     USERNAME_MAX_LENGTH,
     USERNAME_MIN_LENGTH,
+    EventKind,
     Priority,
 )
 
@@ -253,6 +254,17 @@ def error_messages(error: ValidationError) -> dict[str, str]:
             text = _MESSAGES.get(item["type"], item["msg"])
         messages.setdefault(field, text)
     return messages
+
+
+class TaskEventOut(BaseModel):
+    """One entry in the history of a task."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    kind: EventKind
+    detail: str
+    at: datetime
 
 
 class DueTaskOut(TaskOut):

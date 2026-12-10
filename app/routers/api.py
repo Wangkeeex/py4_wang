@@ -34,6 +34,7 @@ from app.schemas import (
     LaneIn,
     LaneOut,
     LaneUpdate,
+    TaskEventOut,
     TaskIn,
     TaskOut,
     TaskUpdate,
@@ -275,6 +276,15 @@ def due_tasks(
     Each task says its board, its lane and `days_left` (negative when
     overdue)."""
     return crud.due_soon(db, user, date.today(), within_days)
+
+
+@router.get("/tasks/{task_id}/history", tags=["tasks"], responses=_NOT_FOUND)
+def task_history(
+    task_id: int, db: DbSession, user: ApiUser
+) -> list[TaskEventOut]:
+    """What happened to a task, oldest first: created, moved, edited,
+    finished or reopened."""
+    return _task_or_404(db, user, task_id).events
 
 
 @router.get("/tasks/{task_id}", tags=["tasks"], responses=_NOT_FOUND)

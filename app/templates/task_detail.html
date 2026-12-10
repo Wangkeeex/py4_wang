@@ -86,5 +86,22 @@
     <a class="panel__link" href="{{ url('board', board_id=board.id) }}#task-{{ task.id }}">Show on the board</a>
   </aside>
 </div>
+
+<section class="history" aria-labelledby="history-title">
+  <h2 id="history-title" class="history__title">History <span>{{ task.events|length }}</span></h2>
+  {% if task.events %}
+  <ol class="history__list" reversed>
+    {% for event in task.events|reverse %}
+    <li class="history__item history__item--{{ event.kind.value }}">
+      <span class="history__dot" aria-hidden="true"></span>
+      <p class="history__text">{{ event.detail }}</p>
+      <time class="history__time" datetime="{{ event.at.isoformat() }}">{{ event.at|moment }}</time>
+    </li>
+    {% endfor %}
+  </ol>
+  {% else %}
+  <p class="history__empty">Nothing has happened to this task yet.</p>
+  {% endif %}
+</section>
 </div>
 {% endblock %}
