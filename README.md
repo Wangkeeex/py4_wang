@@ -127,6 +127,12 @@ ruff format --check .
 
 `pytest` runs from the project root on its own temporary database; it does not open `kanban.db`. Run `pytest tests/test_seed.py` to check empty-database startup, repeat startup, and registration from the stored templates.
 
+## Switching appearances
+
+Choose **Appearance** in the top bar. On narrower screens, the button is labeled **Style**. Pick **Sticky Notes** (the default), **Ledger**, **Metro**, **Night Grid**, or **Soft Studio**.
+
+The style changes immediately, and the browser remembers your choice when you refresh or return to the site. Choose **Sticky Notes** at any time to switch back to the default.
+
 ## Project structure
 
 ```
