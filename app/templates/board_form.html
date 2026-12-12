@@ -23,7 +23,7 @@
     {% endif %}
 
     <form class="form" method="post" action="{{ action }}" novalidate>
-  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
       <div class="field{% if errors.name %} field--error{% endif %}">
         <label for="name">Name</label>
         <input class="input" id="name" name="name" type="text" value="{{ values.name }}"
@@ -56,7 +56,7 @@
     {% if board %}
     <form id="delete-form" method="post" action="{{ url('delete_board', board_id=board.id) }}"
           data-confirm="Delete the board “{{ board.name }}” with its {{ board.lanes|length }} lanes and {{ task_count }} tasks? This cannot be undone.">
-  <input type="hidden" name="csrf_token" value="{{ csrf_token }}"></form>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}"></form>
     {% endif %}
   </section>
 </div>

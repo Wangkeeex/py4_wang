@@ -79,7 +79,7 @@
           <span class="user-menu__label">{{ current_user.username }}</span>
         </a>
         <form method="post" action="{{ url('logout') }}">
-  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
           <button class="user-menu__logout" type="submit">Log out</button>
         </form>
       </div>
